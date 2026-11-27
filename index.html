@@ -744,6 +744,20 @@ body.battling header.nav,body.battling>footer,body.joinmode header.nav,body.join
 .il-grammar .tile{animation:rin .4s cubic-bezier(.2,1.4,.4,1) both}.il-grammar .bpool .tile:nth-child(odd){animation-delay:.08s}.il-grammar .bpool .tile:nth-child(3n){animation-delay:.16s}
 .il-writing .pmeter{filter:drop-shadow(0 0 16px rgba(138,77,216,.35))}
 @media(max-width:700px){.mascot{top:60px;width:70px;right:8px}.owl{width:70px;height:76px}.mbub{right:72px;font-size:12px}.ibody{margin:-26px 10px 0}.ihead{height:160px}}
+
+/* ===== module topics ===== */
+.tabs .ttab{gap:8px}.tabs .ttab .tn{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;font-weight:800;flex:none}.tabs .ttab.on .tn{background:#f6d27a;color:#10264A}
+.tophead{display:flex;gap:22px;align-items:center;padding:22px 24px;border-radius:26px;background:linear-gradient(120deg,#10264A,#1d3f9a 70%,#2b5bc4);color:#fff;margin-bottom:22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.tophead::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;border:2px solid rgba(246,210,122,.25);box-shadow:0 0 0 30px rgba(246,210,122,.05),0 0 0 60px rgba(246,210,122,.04)}
+.tnum{flex:none;width:96px;height:110px;border-radius:22px;background:linear-gradient(160deg,#f6d27a,#d4a12a);color:#10264A;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 14px 26px -12px #000;animation:rin .6s cubic-bezier(.2,1.4,.4,1)}.tnum small{font-weight:800;font-size:11px;letter-spacing:.1em;text-transform:uppercase}.tnum b{font:700 52px "Playfair Display",serif;line-height:1}.tnum span{font-size:12px;font-weight:700}
+.tinfo{flex:1;min-width:0;position:relative;z-index:1}.tinfo .tag{color:#f6d27a}.tinfo h2{color:#fff;font-size:clamp(28px,3.4vw,42px);margin:6px 0 14px}
+.tsteps{display:flex;flex-wrap:wrap;gap:8px}.tsteps button{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:8px 14px 8px 8px;background:rgba(255,255,255,.1);color:#fff;font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:background .2s,transform .2s}.tsteps button:hover{background:rgba(255,255,255,.18);transform:translateY(-2px)}
+.tsteps button i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.18);font-style:normal;font-size:12px}.tsteps button .ic{width:16px;height:16px}
+.tsteps button.on{background:#fff;color:#10264A}.tsteps button.on i{background:var(--red);color:#fff}.tsteps .ok{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f9d6b;color:#fff}.tsteps .ok .ic{width:12px;height:12px}
+.tnav{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}.tnav .btn.line .ic{transform:rotate(180deg)}
+.onlyone .tlist{display:none}.onlyone .glab{grid-template-columns:1fr!important}
+.pills a{display:inline-flex;gap:6px;align-items:center;padding:8px 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--gl);color:#10264A;font-weight:600;transition:transform .2s}.pills a:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px var(--gold)}
+@media(max-width:700px){.tophead{flex-direction:column;align-items:flex-start}.tnum{width:76px;height:84px}.tnum b{font-size:38px}}
 </style>
 </head>
 <body>

@@ -67,7 +67,7 @@ function modPct(m, p = P) { const a = acts(m); return Math.round(a.filter(k => p
 function overall(p = P) { return Math.round(MODULES.reduce((s, m) => s + modPct(m, p), 0) / MODULES.length); }
 function completedMods(p = P) { return MODULES.filter(m => (p.tests[m.n]?.pct ?? -1) >= 60 || (!m.sections.includes('check') && modPct(m, p) === 100)).length; }
 function learned(p = P) { return Object.keys(p.words).length; }
-const secDone = (m, s) => { const map = { escape: ['esc'], vocabulary: ['v'], reading: ['r'], listening: ['l'], speaking: ['s'], writing: ['w'], culture: ['c'], curricular: ['u'], liu: ['liu'], check: ['chk'], grammar: m.grammar ? m.grammar.map((_, i) => 'g' + i) : [] }; const k = map[s]; return k && k.length && k.every(x => P.act[m.n + ':' + x]); };
+const secDone = (m, s) => { const map = { escape: ['esc'], vocabulary: ['v'], reading: ['r'], listening: ['l'], speaking: ['s'], writing: ['w'], culture: ['c'], curricular: ['u'], liu: ['liu'], check: ['chk'], grammar: m.grammar ? m.grammar.map((_, i) => 'g' + i) : [] }; const k = /^g\d$/.test(s) ? [s] : /^t\d$/.test(s) ? topicItems(m, +s.slice(1)).map(x => /^g\d$/.test(x) ? x : (map[x] || [])[0]).filter(Boolean) : map[s]; return k && k.length && k.every(x => P.act[m.n + ':' + x]); };
 
 /* ================= speech ================= */
 let voices = [];
@@ -158,7 +158,7 @@ function route() {
   const v = $('#view'); scrollTo(0, 0);
   if (h === 'home' || h === 'top') return viewHome(v);
   if (h === 'modules') { viewModules(v); return decoratePH('modules', 'grid'); }
-  let mm = h.match(/^m(\d)(?:-(\w+))?$/); if (mm && M(+mm[1])) return viewModule(v, M(+mm[1]), mm[2] || 'overview');
+  let mm = h.match(/^m(\d)(?:-([\w-]+))?$/); if (mm && M(+mm[1])) return viewModule(v, M(+mm[1]), mm[2] || 'overview');
   if (h === 'grammar') { viewGrammar(v); return decoratePH('grammar', 'pen'); }
   if (h === 'vocabulary') { viewVocab(v); return decoratePH('vocabulary', 'book'); }
   if (h === 'games') { viewGames(v); return decoratePH('games', 'game'); }
@@ -298,17 +298,22 @@ function viewModules(v) {
 SECTIONS.escape = 'Escape Room'; MODULES.forEach(m => { if (!m.sections.includes('escape')) m.sections.splice(1, 0, 'escape'); });
 const SEC_IC = { escape: 'lock', overview: 'grid', vocabulary: 'book', reading: 'book', grammar: 'pen', listening: 'ear', speaking: 'chat', writing: 'pen', culture: 'globe', curricular: 'flask', liu: 'target', check: 'trophy' };
 function viewModule(v, m, sec) {
-  if (!m.sections.includes(sec)) sec = 'overview';
+  const TT = TOPICS[m.n] || [];
+  const tabs = ['overview', ...TT.map((_, i) => 't' + (i + 1)), ...['escape', 'check'].filter(x => m.sections.includes(x))];
+  // old links like #m1-reading → the topic that contains reading
+  if (!tabs.includes(sec.split('-')[0])) { const k = TT.findIndex(t => t.includes(sec) || (sec === 'grammar' && t.includes('g0'))); sec = k >= 0 ? 't' + (k + 1) + (sec === 'grammar' ? '-g0' : '-' + sec) : 'overview'; }
+  const top = sec.split('-')[0], sub = sec.split('-')[1];
   const im = modImg(m.n);
   v.innerHTML = `<div class="wrap"><div class="mhead">
    <div><div class="crumbs"><a href="#modules">Modules</a> / <span>${m.n === 0 ? 'Starter' : 'Module ' + m.n}</span></div><span class="tag">${m.n === 0 ? 'Revision module' : 'Module ' + m.n + ' · pp. ' + m.pages}</span><h1 style="font-size:clamp(36px,4.4vw,62px);margin:12px 0 14px">${esc(m.en)}</h1><p style="font-size:17px;color:#3e4d6c">${esc(m.desc)}</p>
     <ul class="goals">${m.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
     <div class="row" style="margin-top:20px"><div class="bar" style="flex:1;max-width:280px"><i style="width:${modPct(m)}%"></i></div><b>${modPct(m)}%</b><span class="mute">complete</span></div></div>
    <div class="mvis" id="mvis">${im ? `<img src="${im}" alt="">` : starterArt()}${m.shape && !settings.lite ? `<button class="hint" id="v3d" style="border:0;cursor:pointer;font-weight:700;color:var(--navy)">${has(ASSETS.modules[m.n]) ? '◎ View 3D model' : 'Drag to rotate · scroll to zoom'}</button>` : ''}</div></div>
-   <div class="tabs" id="tabs">${m.sections.map(s => `<button data-s="${s}" class="${s === sec ? 'on' : ''}">${ic(SEC_IC[s])}${SECTIONS[s]}${secDone(m, s) ? '<span class="d"></span>' : ''}</button>`).join('')}</div>
+   <div class="tabs" id="tabs">${tabs.map(s => `<button data-s="${s}" class="${s === top ? 'on' : ''} ${/^t\d$/.test(s) ? 'ttab' : ''}">${/^t\d$/.test(s) ? `<span class="tn">${s.slice(1)}</span>${esc(m.topics[+s.slice(1) - 1])}` : ic(SEC_IC[s]) + SECTIONS[s]}${secDone(m, s) ? '<span class="d"></span>' : ''}</button>`).join('')}</div>
    <div class="panel" id="panel"></div></div>`;
-  $$('#tabs button').forEach(b => b.onclick = () => { history.replaceState(null, '', '#m' + m.n + (b.dataset.s === 'overview' ? '' : '-' + b.dataset.s)); $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); stopSpeech(); renderSection($('#panel'), m, b.dataset.s); });
-  renderSection($('#panel'), m, sec);
+  const open = (s, sb) => { history.replaceState(null, '', '#m' + m.n + (s === 'overview' ? '' : '-' + s + (sb ? '-' + sb : ''))); $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.s === s)); stopSpeech(); if (/^t\d$/.test(s)) renderTopic($('#panel'), m, +s.slice(1), sb, open); else renderSection($('#panel'), m, s); };
+  $$('#tabs button').forEach(b => b.onclick = () => open(b.dataset.s));
+  open(top, sub);
   const live = () => {
     import('./3d.js').then(async ({ createViewer }) => {
       const box = $('#mvis'); if (!box) return; const cv = document.createElement('canvas'); cv.style.opacity = 0; box.appendChild(cv);
@@ -319,15 +324,46 @@ function viewModule(v, m, sec) {
   };
   if (m.shape && !settings.lite) { if (has(ASSETS.modules[m.n])) $('#v3d').onclick = live; else live(); }
 }
+
+/* ---- every module is split into its textbook topics; each topic holds its own sections ---- */
+const TOPICS = {
+  0: [['vocabulary'], ['g0'], ['g1']],
+  1: [['reading', 'g0', 'culture'], ['vocabulary', 'curricular'], ['g2', 'writing'], ['g1', 'speaking', 'liu'], ['listening']],
+  2: [['vocabulary', 'g0', 'culture'], ['curricular', 'g2', 'writing'], ['reading', 'g1', 'speaking'], ['listening', 'liu']],
+  3: [['vocabulary', 'g0'], ['listening', 'g1'], ['reading', 'speaking', 'liu'], ['culture', 'curricular', 'writing']],
+  4: [['vocabulary', 'g2', 'culture', 'curricular'], ['reading', 'listening', 'g0'], ['g1', 'speaking', 'writing', 'liu']],
+  5: [['vocabulary', 'g0'], ['speaking', 'g1'], ['listening'], ['reading', 'writing']],
+  6: [['vocabulary', 'reading', 'g0', 'curricular'], ['listening', 'g1', 'speaking'], ['writing', 'g2', 'culture', 'liu']],
+  7: [['vocabulary', 'culture', 'g2'], ['g0', 'speaking'], ['listening'], ['reading', 'curricular', 'g1'], ['writing', 'liu']],
+  8: [['vocabulary', 'culture', 'g0'], ['g1', 'speaking', 'liu'], ['reading', 'listening'], ['curricular', 'writing', 'g2']],
+  9: [['vocabulary', 'listening', 'culture', 'g2'], ['g0', 'speaking'], ['reading', 'curricular'], ['g1', 'writing', 'liu']]
+};
+function topicItems(m, k) { return ((TOPICS[m.n] || [])[k - 1] || []).filter(x => /^g\d$/.test(x) ? m.grammar && m.grammar[+x.slice(1)] : m.sections.includes(x)); }
+const itemLabel = (m, x) => /^g\d$/.test(x) ? 'Grammar: ' + m.grammar[+x.slice(1)].t : SECTIONS[x];
+const itemIcon = x => /^g\d$/.test(x) ? 'pen' : SEC_IC[x];
+function renderTopic(el, m, k, sub, open) {
+  const items = topicItems(m, k), N = (TOPICS[m.n] || []).length; if (!items.includes(sub)) sub = items[0];
+  const name = m.topics[k - 1] || 'Topic ' + k;
+  el.innerHTML = `<div class="tophead"><div class="tnum"><small>Topic</small><b>${k}</b><span>of ${N}</span></div><div class="tinfo"><span class="tag">${m.n === 0 ? 'Starter' : 'Module ' + m.n} · Topic ${k}</span><h2>${esc(name)}</h2>
+     <div class="tsteps" id="tsteps">${items.map((x, i) => `<button data-x="${x}" class="${x === sub ? 'on' : ''}"><i>${i + 1}</i>${ic(itemIcon(x))}<span>${esc(itemLabel(m, x))}</span>${secDone(m, x) ? `<b class="ok">${ic('check')}</b>` : ''}</button>`).join('')}</div></div></div>
+   <div id="tpanel"></div>
+   <div class="tnav">${k > 1 ? `<button class="btn line" data-go="${k - 1}">${ic('arrow')}<span>Topic ${k - 1}: ${esc(m.topics[k - 2] || '')}</span></button>` : '<span></span>'}${k < N ? `<button class="btn red" data-go="${k + 1}"><span>Next topic: ${esc(m.topics[k] || '')}</span>${ic('arrow')}</button>` : (m.sections.includes('check') ? `<button class="btn red" data-chk="1"><span>Progress Check</span>${ic('trophy')}</button>` : '')}</div>`;
+  const show = x => { sub = x; history.replaceState(null, '', '#m' + m.n + '-t' + k + '-' + x); $$('#tsteps button', el).forEach(b => b.classList.toggle('on', b.dataset.x === x)); stopSpeech(); const p = $('#tpanel', el); p.innerHTML = ''; delete p.dataset.inner; delete p.dataset.done; p.className = ''; renderSection(p, m, x); };
+  $$('#tsteps button', el).forEach(b => b.onclick = () => show(b.dataset.x));
+  $$('[data-go]', el).forEach(b => b.onclick = () => { open('t' + b.dataset.go); scrollTo({ top: $('#tabs').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' }); });
+  $$('[data-chk]', el).forEach(b => b.onclick = () => open('check'));
+  show(sub);
+}
 function markTab(m) { $$('#tabs button').forEach(b => { const s = b.dataset.s; if (secDone(m, s) && !$('.d', b)) b.insertAdjacentHTML('beforeend', '<span class="d"></span>'); }); }
 const innovPref = {};
 function renderSection(el, m, s) {
-  if (INNOV[s] && !el.dataset.inner) {
-    const I = INNOV[s]; let mode = innovPref[s] || 'c';
-    el.innerHTML = `<div class="ibar"><div class="iseg"><button data-x="c">${ic(SEC_IC[s])}Classic</button><button data-x="i" class="inn"><span class="ii">${I.icon}</span>${esc(I.name)}<em>NEW</em></button></div><p>${esc(I.tag)}</p></div><div id="isub"></div>`;
+  const gm = /^g(\d)$/.exec(s), iks = gm ? 'grammar' : s;
+  if (INNOV[iks] && !el.dataset.inner) {
+    const I = INNOV[iks]; let mode = innovPref[iks] || 'c';
+    el.innerHTML = `<div class="ibar"><div class="iseg"><button data-x="c">${ic(SEC_IC[iks])}Classic</button><button data-x="i" class="inn"><span class="ii">${I.icon}</span>${esc(I.name)}<em>NEW</em></button></div><p>${esc(I.tag)}</p></div><div id="isub"></div>`;
     const sub = $('#isub', el); sub.dataset.inner = 1;
-    const show = x => { mode = innovPref[s] = x; $$('.iseg button', el).forEach(b => b.classList.toggle('on', b.dataset.x === x)); stopSpeech(); sub.innerHTML = ''; delete sub.dataset.done;
-      if (x === 'i') renderInnov(sub, m, s, { $, $$, esc, ic, say, stopSpeech, toast, cleanup, has, modImg, getDict: () => DICT }); else renderSection(sub, m, s); };
+    const show = x => { mode = innovPref[iks] = x; $$('.iseg button', el).forEach(b => b.classList.toggle('on', b.dataset.x === x)); stopSpeech(); sub.innerHTML = ''; delete sub.dataset.done;
+      if (x === 'i') renderInnov(sub, gm ? { ...m, grammar: [m.grammar[+gm[1]]] } : m, iks, { $, $$, esc, ic, say, stopSpeech, toast, cleanup, has, modImg, getDict: () => DICT }); else renderSection(sub, m, s); };
     $$('.iseg button', el).forEach(b => b.onclick = () => show(b.dataset.x)); show(mode); return;
   }
   const after = () => markTab(m);
@@ -336,6 +372,7 @@ function renderSection(el, m, s) {
   if (s === 'vocabulary') return secVocab(el, m, after);
   if (s === 'reading') return secReading(el, m, after);
   if (s === 'grammar') return secGrammar(el, m, 0, after);
+  if (gm) { el.classList.add('onlyone'); return secGrammar(el, m, +gm[1], after); }
   if (s === 'listening') return secListening(el, m, after);
   if (s === 'speaking') return secSpeaking(el, m, after);
   if (s === 'writing') return secWriting(el, m, after);
@@ -344,7 +381,7 @@ function renderSection(el, m, s) {
   if (s === 'check') return secCheck(el, m, after);
 }
 function secOverview(el, m) {
-  el.innerHTML = `<div class="g2"><div class="card"><span class="tag">In this module</span><h2 style="font-size:30px;margin:10px 0 14px">Topics</h2><div class="pills">${m.topics.map(t => `<span style="cursor:default">${esc(t)}</span>`).join('')}</div>
+  el.innerHTML = `<div class="g2"><div class="card"><span class="tag">In this module</span><h2 style="font-size:30px;margin:10px 0 14px">Topics</h2><div class="pills">${m.topics.map((t, i) => `<a href="#m${m.n}-t${i + 1}" style="text-decoration:none"><b style="color:var(--red)">${i + 1}</b> ${esc(t)}</a>`).join('')}</div>
    ${m.grammar ? `<h3 style="margin:24px 0 8px">Grammar</h3><div class="pills">${m.grammar.map(g => `<span style="cursor:default">${esc(g.t)}</span>`).join('')}</div>` : ''}
    ${m.writing ? `<h3 style="margin:24px 0 8px">Writing</h3><p class="mute">${esc(m.writing.type)}</p>` : ''}</div>
    <div class="card kitpromo"><span class="tag">Lesson Kit</span><h2 style="font-size:30px;margin:10px 0 6px">Ready for your lesson</h2><p class="mute">Materials for this module to print, share or show on the projector.</p>
