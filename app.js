@@ -254,7 +254,7 @@ function viewHome(v) {
     import('./london.js').then(({ INFO }) => $$('[data-hot]', fb).forEach(b => b.onclick = () => showInfo(stage, INFO[b.dataset.hot]))).catch(() => { });
     const hi = $('#hi', fb); const mv = e => { const r = stage.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; hi.style.transform = `perspective(1400px) rotateY(${x * 8}deg) rotateX(${-y * 6}deg) translate3d(${x * -14}px,${y * -10}px,0)`; };
     stage.onpointermove = settings.calm ? null : mv; stage.onpointerleave = () => hi.style.transform = ''; };
-  if (has(ASSETS.hero)) { picture(); $('#go3d').onclick = () => { $('.info', stage)?.remove(); $('#fb').classList.add('hidden'); $('#ctl2').classList.add('hidden'); $('#ctl').classList.remove('hidden'); stage.onpointermove = null; start3d(); }; $('#pic').onclick = picture; cleanup.push(() => { hero && hero.dispose(); hero = null; }); if (settings.lite) $('#go3d').classList.add('hidden'); return; }
+  cleanup.push(() => { hero && hero.dispose(); hero = null; });
   $('#ctl2').classList.add('hidden'); $('#ctl').classList.remove('hidden'); $('#pic').classList.add('hidden');
   start3d();
   function start3d() {
