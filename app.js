@@ -258,17 +258,21 @@ function viewHome(v) {
   $('#ctl2').classList.add('hidden'); $('#ctl').classList.remove('hidden'); $('#pic').classList.add('hidden');
   start3d();
   function start3d() {
-  const fallback = () => { $('#ctl').classList.add('hidden'); const fb = $('#fb'); fb.classList.remove('hidden'); fb.innerHTML = heroSVG(); };
-  const lowPower = settings.lite || !(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
-  if (lowPower) { fallback(); return; }
+  const fallback = why => { $('#ctl').classList.add('hidden'); const fb = $('#fb'); fb.classList.remove('hidden');
+    fb.innerHTML = has(ASSETS.hero) ? `<div class="heroimg"><img src="${ASSETS.hero}" alt="An open book with a miniature London rising from its pages"></div>` : heroSVG();
+    $('#ctl2').classList.remove('hidden'); $('#ctl2').innerHTML = `<span>${why === 'lite' ? 'Light mode is on' : '3D is not available in this browser'}</span><button class="btn sm red" id="on3d">${ic('globe')}${why === 'lite' ? 'Turn on 3D' : 'Try 3D again'}</button>`;
+    $('#on3d').onclick = () => { if (why === 'lite') { settings.lite = false; ls.set('a10d_settings', settings); } if (why === 'nogl') toast('Turn on “hardware acceleration” in your browser settings, or open the site in Chrome or Edge.'); $('#ctl2').classList.add('hidden'); fb.classList.add('hidden'); $('#ctl').classList.remove('hidden'); start3d(true); }; };
+  const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+  if (settings.lite && !arguments[0]) { fallback('lite'); return; }
+  if (!gl) { fallback('nogl'); return; }
   const cv = document.createElement('canvas'); stage.prepend(cv);
   import('./london.js').then(({ createLondon }) => {
     if (!document.body.contains(cv)) return;
     try { hero = createLondon(cv, { reduce: settings.calm || matchMedia('(prefers-reduced-motion: reduce)').matches, onPick: (k, info) => showInfo(stage, info) }); }
-    catch (e) { cv.remove(); fallback(); return; }
+    catch (e) { console.warn(e); cv.remove(); fallback('nogl'); return; }
     $('#zi').onclick = () => hero.zoom(.85); $('#zo').onclick = () => hero.zoom(1.18); $('#rs').onclick = () => hero.reset();
     cleanup.push(() => { hero && hero.dispose(); hero = null; });
-  }).catch(() => { cv.remove(); fallback(); });
+  }).catch(e => { console.warn(e); cv.remove(); fallback('nogl'); });
   }
 }
 const HOTS = [['bigben', 32, 26], ['parliament', 19, 40], ['globe', 52, 16], ['eye', 76, 29], ['bridge', 66, 40], ['bus', 37, 58], ['phone', 18, 59], ['thames', 63, 63], ['tree', 10, 48], ['book', 43, 82]];
