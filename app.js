@@ -327,7 +327,7 @@ function renderSection(el, m, s) {
     el.innerHTML = `<div class="ibar"><div class="iseg"><button data-x="c">${ic(SEC_IC[s])}Classic</button><button data-x="i" class="inn"><span class="ii">${I.icon}</span>${esc(I.name)}<em>NEW</em></button></div><p>${esc(I.tag)}</p></div><div id="isub"></div>`;
     const sub = $('#isub', el); sub.dataset.inner = 1;
     const show = x => { mode = innovPref[s] = x; $$('.iseg button', el).forEach(b => b.classList.toggle('on', b.dataset.x === x)); stopSpeech(); sub.innerHTML = ''; delete sub.dataset.done;
-      if (x === 'i') renderInnov(sub, m, s, { $, $$, esc, ic, say, stopSpeech, toast, cleanup, getDict: () => DICT }); else renderSection(sub, m, s); };
+      if (x === 'i') renderInnov(sub, m, s, { $, $$, esc, ic, say, stopSpeech, toast, cleanup, has, modImg, getDict: () => DICT }); else renderSection(sub, m, s); };
     $$('.iseg button', el).forEach(b => b.onclick = () => show(b.dataset.x)); show(mode); return;
   }
   const after = () => markTab(m);

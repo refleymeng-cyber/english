@@ -1,5 +1,5 @@
 /* Innovative learning modes — one for every section of a module */
-import { DEFS } from './extra.js';
+import { DEFS, ICONS, WORD_ICON } from './extra.js';
 
 export const INNOV = {
   vocabulary: { name: 'Swipe Duel', icon: '⇆', tag: 'Swipe right if the word and the meaning match — as fast as you can!' },
@@ -19,15 +19,56 @@ const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { cons
 const norm = s => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[“”"]/g, '').replace(/[^a-z0-9' -]/g, '').replace(/\s+/g, ' ').trim();
 const sentences = t => String(t).match(/[^.!?]+[.!?]+["”’]?/g)?.map(s => s.trim()).filter(Boolean) || [t];
 const toks = s => s.split(/\s+/).filter(Boolean);
-let AC = null; function tone(kind) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t0 = AC.currentTime; const T = (f, d, v = .12, w = 'triangle', at = 0) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = w; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v, t0 + at + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + at + d); o.connect(g); g.connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + d + .05); };
+let AC = null; function tone(kind) { try { FX.react(kind); } catch (e) { } try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t0 = AC.currentTime; const T = (f, d, v = .12, w = 'triangle', at = 0) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = w; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v, t0 + at + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + at + d); o.connect(g); g.connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + d + .05); };
   if (kind === 'ok') { T(660, .12); T(880, .18, .12, 'triangle', .08); } else if (kind === 'no') T(150, .25, .16, 'sawtooth'); else if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => T(f, .35, .12, 'triangle', i * .1)); else if (kind === 'boom') { T(80, .6, .3, 'sawtooth'); T(55, .8, .25, 'square', .05); } else T(1200, .03, .04, 'square'); } catch (e) { } }
 const endCard = (el, { icon, title, sub, list = '', again }) => { el.innerHTML = `<div class="iend"><div class="ibig">${icon}</div><h3>${title}</h3><p>${sub}</p>${list}<button class="btn red" id="iag">${X.ic('refresh')}Play again</button></div>`; X.$('#iag', el).onclick = again; tone('win'); };
 
+const BG = { vocabulary: 'page-vocabulary', reading: 'page-reading', grammar: 'page-grammar', listening: 'page-listening', speaking: 'page-speaking', writing: 'page-writing', culture: 'page-modules', curricular: null, liu: 'page-games', check: null };
+const SAY = { ok: ['Brilliant!', 'Well done!', 'Spot on!', 'Excellent!', 'You nailed it!', 'Superb!'], no: ['Oops! Try again.', 'Not quite…', 'Almost!', 'Keep going!'], win: ['Fantastic! 🎉', 'You are a star! ⭐', 'Amazing work!'], boom: ['Boom! Never mind…', 'Ouch!'], hi: ['Hello! Let’s play!', 'Ready? Let’s go!', 'You can do it!'] };
+const pickS = a => a[Math.random() * a.length | 0];
+const OWL = `<svg viewBox="0 0 120 130" class="owl"><defs><radialGradient id="ob" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#3a6fd8"/><stop offset="1" stop-color="#10264A"/></radialGradient></defs>
+ <g class="owb"><ellipse cx="60" cy="122" rx="30" ry="5" fill="rgba(0,0,0,.18)" class="osh"/>
+ <path class="owing l" d="M22 70 Q6 88 20 108 Q30 96 32 80Z" fill="#0b1d45"/><path class="owing r" d="M98 70 Q114 88 100 108 Q90 96 88 80Z" fill="#0b1d45"/>
+ <ellipse cx="60" cy="78" rx="38" ry="42" fill="url(#ob)"/><ellipse cx="60" cy="92" rx="24" ry="24" fill="#f6ead2"/>
+ <path d="M48 86 q4 4 8 0 M58 92 q4 4 8 0 M48 98 q4 4 8 0 M64 84 q4 4 8 0" stroke="#d4a12a" stroke-width="2" fill="none"/>
+ <g class="oeyes"><circle cx="45" cy="62" r="14" fill="#fff"/><circle cx="75" cy="62" r="14" fill="#fff"/><circle class="op" cx="47" cy="63" r="7" fill="#10264A"/><circle class="op" cx="77" cy="63" r="7" fill="#10264A"/><circle cx="49" cy="60" r="2.5" fill="#fff"/><circle cx="79" cy="60" r="2.5" fill="#fff"/>
+  <rect class="olid" x="30" y="47" width="60" height="0" fill="#1d3f9a"/></g>
+ <path class="ohap" d="M36 62 q9 -10 18 0 M66 62 q9 -10 18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <path d="M56 72 L60 80 L64 72Z" fill="#e0a81c"/>
+ <g class="ocap"><path d="M28 38 L60 26 L92 38 L60 50Z" fill="#10264A" stroke="#d4a12a" stroke-width="2"/><rect x="48" y="40" width="24" height="10" fill="#10264A"/><path d="M88 38 v16" stroke="#d4a12a" stroke-width="2.5"/><circle cx="88" cy="56" r="3.5" fill="#C8102E"/></g>
+ <path d="M48 118 l-4 6 M52 118 v6 M68 118 v6 M72 118 l4 6" stroke="#e0a81c" stroke-width="3" stroke-linecap="round"/></g></svg>`;
+const FX = { react() { } };
+
 export function renderInnov(el, m, s, helpers) {
-  X = helpers;
+  X = helpers; const I = { vocabulary: 'Swipe Duel', reading: 'Speed Reader', grammar: 'Sentence Builder', listening: 'Dictation Studio', speaking: 'Shadowing Karaoke', writing: 'Power Writer', culture: 'Time Machine', curricular: 'Text Puzzle', liu: 'Word Bomb', check: 'Boss Battle' }[s];
+  const img = BG[s] && X.has && X.has('assets/' + BG[s] + '.webp') ? 'assets/' + BG[s] + '.webp' : (X.modImg(m.n) || 'assets/hero-background.webp');
+  const mimg = X.modImg(m.n) || 'assets/hero-background.webp';
+  el.innerHTML = `<div class="ilive il-${s}" style="--img:url('${img}');--mimg:url('${mimg}')">
+    <div class="ihead"><div class="ihimg"></div><div class="ihtxt"><small>${m.n === 0 ? 'Starter' : 'Module ' + m.n} · ✦ Innovative mode</small><h3>${I}</h3></div><div class="ihdeco">${Array.from({ length: 14 }, (_, i) => `<i style="--d:${(i * .37) % 4}s;--x:${(i * 53) % 100}%;--s:${.5 + (i % 4) * .25}"></i>`).join('')}</div></div>
+    <div class="ibody"></div><canvas class="ifx"></canvas>
+    <div class="mascot"><div class="mbub">${pickS(SAY.hi)}</div>${OWL}</div></div>`;
+  const root = X.$('.ilive', el), body = X.$('.ibody', el), cv = X.$('.ifx', el), mas = X.$('.mascot', el), bub = X.$('.mbub', el);
+  // confetti / sparkle canvas
+  const ctx = cv.getContext('2d'); let parts = [], raf = 0, last = { x: .5, y: .4 };
+  root.addEventListener('pointerdown', e => { const r = root.getBoundingClientRect(); last = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; }, true);
+  const fit = () => { cv.width = root.clientWidth; cv.height = root.clientHeight; };
+  const loop = () => { raf = requestAnimationFrame(loop); if (!parts.length) { ctx.clearRect(0, 0, cv.width, cv.height); return; } if (cv.width !== root.clientWidth || cv.height !== root.clientHeight) fit(); ctx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(p => (p.life -= .016) > 0); parts.forEach(p => { p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 1.5); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      if (p.t === 'star') { ctx.beginPath(); for (let k = 0; k < 10; k++) { const rad = k % 2 ? p.sz * .45 : p.sz, a = k * Math.PI / 5; ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } ctx.fill(); } else if (p.t === 'txt') { ctx.font = `800 ${p.sz}px Inter`; ctx.textAlign = 'center'; ctx.fillText(p.txt, 0, 0); } else ctx.fillRect(-p.sz / 2, -p.sz / 4, p.sz, p.sz / 2); ctx.restore(); }); };
+  raf = requestAnimationFrame(loop); X.cleanup.push(() => cancelAnimationFrame(raf));
+  const COLS = ['#C8102E', '#f6d27a', '#1d3f9a', '#1f9d6b', '#8a4dd8', '#ffffff'];
+  const burst = (n, kind) => { fit(); const W = cv.width, H = cv.height; for (let i = 0; i < n; i++) { if (kind === 'confetti') parts.push({ x: Math.random() * W, y: -20 - Math.random() * H * .3, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 3, g: .05, r: Math.random() * 6, vr: (Math.random() - .5) * .3, sz: 8 + Math.random() * 8, c: COLS[i % COLS.length], life: 3.2, t: i % 4 ? 'rect' : 'star' });
+      else { const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 5; parts.push({ x: last.x * W, y: last.y * H, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, g: .15, r: 0, vr: .2, sz: 6 + Math.random() * 7, c: kind === 'no' ? '#ff5a6e' : COLS[i % 5], life: 1, t: 'star' }); } } };
+  const pop = txt => { fit(); parts.push({ x: last.x * cv.width, y: last.y * cv.height - 10, vx: 0, vy: -1.6, g: .02, r: 0, vr: 0, sz: 30, c: '#1f9d6b', life: 1.2, t: 'txt', txt }); };
+  let bt = 0; const talk = (kind, txt) => { mas.className = 'mascot ' + kind; bub.textContent = txt; bub.classList.add('show'); clearTimeout(bt); bt = setTimeout(() => { mas.className = 'mascot'; bub.classList.remove('show'); }, 1800); };
+  FX.react = kind => { if (!document.body.contains(root)) return; if (kind === 'ok') { burst(18, 'ok'); pop('✓'); talk('happy', pickS(SAY.ok)); } else if (kind === 'no') { talk('sad', pickS(SAY.no)); } else if (kind === 'win') { burst(140, 'confetti'); talk('cheer', pickS(SAY.win)); } else if (kind === 'boom') { root.classList.remove('quake'); void root.offsetWidth; root.classList.add('quake'); talk('sad', pickS(SAY.boom)); } };
+  setTimeout(() => bub.classList.add('show'), 300); setTimeout(() => bub.classList.remove('show'), 2600);
+  mas.onclick = () => talk('happy', pickS(SAY.hi));
   const f = { vocabulary: swipe, reading: speed, grammar: builder, listening: dictation, speaking: shadow, writing: power, culture: timeMachine, curricular: puzzle, liu: bomb, check: boss }[s];
-  f(el, m);
+  f(body, m);
 }
+const orb = (w, k, size = 64) => { const P = [['#C8102E', '#ff6b6b'], ['#10264A', '#3a6fd8'], ['#1E7F86', '#4fd1c5'], ['#B5893A', '#f6d27a'], ['#4B3FA8', '#9b8cff'], ['#2F7D4E', '#7bd88f']][k % 6], id = 'o' + Math.random().toString(36).slice(2, 7);
+  return `<svg class="orb" width="${size}" height="${size}" viewBox="0 0 48 48"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${P[1]}"/><stop offset="1" stop-color="${P[0]}"/></radialGradient></defs><circle cx="24" cy="24" r="22" fill="url(#${id})" stroke="#f6d27a" stroke-width="2"/><ellipse cx="18" cy="13" rx="9" ry="4.5" fill="#fff" opacity=".3"/><g transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[WORD_ICON[w] || 'book'] || ICONS.book}</g></svg>`; };
 
 /* 1 ─ Swipe Duel */
 function swipe(el, m) {
@@ -40,7 +81,7 @@ function swipe(el, m) {
   const key = e => { if (e.key === 'ArrowRight') answer(true); if (e.key === 'ArrowLeft') answer(false); }; addEventListener('keydown', key); X.cleanup.push(() => removeEventListener('keydown', key));
   function card() {
     if (i >= deck.length) return finish(); const c = deck[i];
-    $('#sd').innerHTML = `<div class="scard" id="sc"><span class="stag yes">MATCH</span><span class="stag no">NO</span><small>${i + 1} / ${deck.length}</small><h3>${esc(c.w)}</h3><p class="sipa">${esc(c.ipa)}</p><div class="smean">${esc(c.mean)}</div></div><div class="scard back"></div>`;
+    $('#sd').innerHTML = `<div class="scard" id="sc"><span class="stag yes">MATCH</span><span class="stag no">NO</span><small>${i + 1} / ${deck.length}</small>${orb(c.w, i, 74)}<h3>${esc(c.w)}</h3><p class="sipa">${esc(c.ipa)}</p><div class="smean">${esc(c.mean)}</div></div><div class="scard back"></div>`;
     const sc = $('#sc'); let x0 = null, dx = 0;
     sc.onpointerdown = e => { x0 = e.clientX; sc.setPointerCapture(e.pointerId); sc.style.transition = 'none'; };
     sc.onpointermove = e => { if (x0 === null) return; dx = e.clientX - x0; sc.style.transform = `translateX(${dx}px) rotate(${dx / 14}deg)`; sc.classList.toggle('ly', dx > 40); sc.classList.toggle('ln', dx < -40); };
@@ -110,15 +151,15 @@ function dictation(el, m) {
     if (k >= S.length) return endCard(el, { icon: '🎧', title: `Accuracy ${Math.round(total / S.length)}%`, sub: 'Dictation trains your ears, spelling and grammar at the same time.', again: () => dictation(el, m) });
     const t = S[k], T = toks(t);
     el.innerHTML = `<div class="iwrap dic"><div class="ihud"><span>Sentence <b>${k + 1} / ${S.length}</b></span><span>${T.length} words</span><span>Accuracy <b id="da">0%</b></span></div>
-      <div class="dplay"><button class="dbtn" id="d1">${ic('volume')}<span>Listen</span></button><button class="dbtn slow" id="d2">🐢<span>Slowly</span></button></div>
+      <div class="deq" id="deq">${Array.from({ length: 24 }, (_, i) => `<i style="--d:${(i * .13) % 1}s"></i>`).join('')}</div><div class="dplay"><button class="dbtn" id="d1">${ic('volume')}<span>Listen</span></button><button class="dbtn slow" id="d2">🐢<span>Slowly</span></button></div>
       <div class="dslots" id="ds">${T.map(() => '<i></i>').join('')}</div>
       <textarea id="dt" rows="2" placeholder="Type what you hear…" autocapitalize="off" spellcheck="false"></textarea>
       <div class="row" style="gap:10px;justify-content:center;margin-top:12px"><button class="btn line sm" id="dr">${ic('eye')}Show the answer</button><button class="btn red" id="dn">Next ${ic('arrow')}</button></div></div>`;
     const $ = q => X.$(q, el); let acc = 0;
-    $('#d1').onclick = () => X.say(t, { rate: .95 }); $('#d2').onclick = () => X.say(t, { rate: .65 });
+    const sp = r => { $('#deq').classList.add('on'); X.say(t, { rate: r, onEnd: () => $('#deq') && $('#deq').classList.remove('on') }); setTimeout(() => $('#deq') && $('#deq').classList.remove('on'), toks(t).length * 600 / r + 800); }; $('#d1').onclick = () => sp(.95); $('#d2').onclick = () => sp(.65);
     const check = () => { const U = toks($('#dt').value); let good = 0; $('#ds').innerHTML = T.map((w, i) => { const u = U[i]; if (!u) return '<i></i>'; const ok = norm(u) === norm(w); if (ok) good++; return `<i class="${ok ? 'ok' : 'no'}">${esc(ok ? w : u)}</i>`; }).join(''); acc = Math.round(good / T.length * 100); $('#da').textContent = acc + '%'; if (acc === 100 && !$('#ds').dataset.w) { $('#ds').dataset.w = 1; tone('win'); } };
     $('#dt').oninput = check; $('#dr').onclick = () => { $('#ds').innerHTML = T.map(w => `<i class="rev">${esc(w)}</i>`).join(''); acc = Math.min(acc, 50); };
-    $('#dn').onclick = () => { total += acc; k++; draw(); }; setTimeout(() => X.say(t, { rate: .95 }), 400);
+    $('#dn').onclick = () => { total += acc; k++; draw(); }; setTimeout(() => sp(.95), 400);
   };
   draw();
 }
@@ -131,7 +172,7 @@ function shadow(el, m) {
     if (k >= S.length) return endCard(el, { icon: '🎤', title: `Average ${Math.round(scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length))}%`, sub: 'Shadowing is how actors and interpreters learn natural rhythm and intonation.', again: () => shadow(el, m) });
     const t = S[k], T = toks(t);
     el.innerHTML = `<div class="iwrap kar"><div class="ihud"><span>Sentence <b>${k + 1} / ${S.length}</b></span><span>1 · Listen &nbsp; 2 · Repeat</span></div>
-      <div class="kline" id="kl">${T.map(w => `<span>${esc(w)}</span>`).join(' ')}</div>
+      <div class="kstage"><div class="kspot"></div><div class="deq on k">${Array.from({ length: 30 }, (_, i) => `<i style="--d:${(i * .11) % 1}s"></i>`).join('')}</div></div><div class="kline" id="kl">${T.map(w => `<span>${esc(w)}</span>`).join(' ')}</div>
       <div class="row" style="gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn line" id="kp">${ic('volume')}Listen</button><button class="kmic" id="km">${ic('mic')}</button><button class="btn red" id="kn">Next ${ic('arrow')}</button></div>
       <p class="kst" id="ks">Press <b>Listen</b>, then the microphone and say the sentence.</p><textarea id="kt" rows="2" class="hidden" placeholder="Voice input is not available here — type what you said"></textarea><div class="kscore" id="kc"></div></div>`;
     const $ = q => X.$(q, el); const spans = X.$$('#kl span', el);
