@@ -1,5 +1,6 @@
 import { MODULES, SECTIONS, SECTION_INFO } from './data.js';
 import { DEFS, GLOSS, ICONS, WORD_ICON } from './extra.js';
+import { viewKit } from './kit.js';
 
 /* =============================================================
    ASSETS — drop your own images into the artifact with these
@@ -97,7 +98,7 @@ function closeModal() { $('#modal').innerHTML = ''; }
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#pmenu').classList.add('hidden'); } });
 
 /* ================= navigation ================= */
-const NAV = [['home', 'Home', 'home'], ['modules', 'Modules', 'grid'], ['grammar', 'Grammar', 'pen'], ['vocabulary', 'Vocabulary', 'book'], ['games', 'Games', 'game'], ['progress', 'Progress', 'chart']];
+const NAV = [['home', 'Home', 'home'], ['modules', 'Modules', 'grid'], ['grammar', 'Grammar', 'pen'], ['vocabulary', 'Vocabulary', 'book'], ['games', 'Games', 'game'], ['kit', 'Lesson Kit', 'download'], ['progress', 'Progress', 'chart']];
 $('#menu').innerHTML = NAV.map(([h, t, i]) => `<a href="#${h}" data-nav="${h}">${ic(i)}${t}</a>`).join('');
 $('#burger').innerHTML = ic('grid');
 $('#burger').onclick = () => $('#menu').classList.toggle('open');
@@ -148,7 +149,7 @@ addEventListener('hashchange', route);
 function route() {
   cleanup.forEach(f => { try { f(); } catch (e) { } }); cleanup = []; stopSpeech();
   const h = (location.hash || '#home').slice(1);
-  const top = h.startsWith('m') && /^m\d/.test(h) ? 'modules' : ['reading', 'listening', 'speaking', 'writing'].includes(h) ? 'modules' : h.startsWith('game') ? 'games' : h;
+  const top = h.startsWith('m') && /^m\d/.test(h) ? 'modules' : ['reading', 'listening', 'speaking', 'writing'].includes(h) ? 'modules' : h.startsWith('game') ? 'games' : h.startsWith('kit') ? 'kit' : h;
   $$('#menu a').forEach(a => a.classList.toggle('on', a.dataset.nav === top));
   const v = $('#view'); scrollTo(0, 0);
   if (h === 'home' || h === 'top') return viewHome(v);
@@ -160,6 +161,7 @@ function route() {
   mm = h.match(/^game-(\w+)$/); if (mm) return viewGame(v, mm[1]);
   if (h === 'progress') { viewProgress(v); return decoratePH('progress', 'trophy'); }
   if (['reading', 'listening', 'speaking', 'writing'].includes(h)) { viewHub(v, h); return decoratePH(h, { reading: 'book', listening: 'ear', speaking: 'chat', writing: 'pen' }[h]); }
+  mm = h.match(/^kit(?:-(\d)(?:-(\w+))?)?$/); if (mm) return viewKit(v, { $, $$, esc, ic, say, stopSpeech, toast, modImg, cleanup, cap, decoratePH }, mm[1] ? +mm[1] : 1, mm[2]);
   if (h === 'teacher') return viewTeacher(v);
   viewHome(v);
 }
@@ -317,8 +319,8 @@ function secOverview(el, m) {
   el.innerHTML = `<div class="g2"><div class="card"><span class="tag">In this module</span><h2 style="font-size:30px;margin:10px 0 14px">Topics</h2><div class="pills">${m.topics.map(t => `<span style="cursor:default">${esc(t)}</span>`).join('')}</div>
    ${m.grammar ? `<h3 style="margin:24px 0 8px">Grammar</h3><div class="pills">${m.grammar.map(g => `<span style="cursor:default">${esc(g.t)}</span>`).join('')}</div>` : ''}
    ${m.writing ? `<h3 style="margin:24px 0 8px">Writing</h3><p class="mute">${esc(m.writing.type)}</p>` : ''}</div>
-   <div class="g2" style="gap:12px;align-content:start">${m.sections.filter(s => s !== 'overview').map(s => `<button class="sectile" data-s="${s}"><span class="b">${ic(SEC_IC[s])}</span><span>${SECTIONS[s]}<small>${secDone(m, s) ? '✓ completed' : 'not completed yet'}</small></span></button>`).join('')}</div></div>`;
-  $$('.sectile', el).forEach(b => b.onclick = () => $(`#tabs [data-s="${b.dataset.s}"]`).click());
+   <div class="card kitpromo"><span class="tag">Lesson Kit</span><h2 style="font-size:30px;margin:10px 0 6px">Ready for your lesson</h2><p class="mute">Materials for this module to print, share or show on the projector.</p>
+    <div class="kpl">${[['ws', 'pen', 'Levelled worksheets', 'Levels A · B · C with answer key'], ['info', 'chart', 'Infographic poster', 'A4 colour poster with QR code'], ['video', 'play', 'Video lesson', 'Animated, narrated, downloadable']].map(([k, i, t, d]) => `<a href="#kit-${m.n}-${k}"><span class="b">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('arrow')}</a>`).join('')}</div></div></div>`;
 }
 
 /* ---------- vocabulary ---------- */
