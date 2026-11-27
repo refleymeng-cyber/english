@@ -38,7 +38,9 @@ const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSO
 /* ================= platform capabilities ================= */
 let DB = null, DICT = null, TTS = null;
 const cap = n => (window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null));
-const dbReady = cap('db').then(d => DB = d);
+import { SUPABASE } from './config.js';
+import { createSupabaseDB } from './sb.js';
+const dbReady = cap('db').then(async d => { if (!d && SUPABASE.url && SUPABASE.key) { try { const s = createSupabaseDB(SUPABASE.url, SUPABASE.key); await s.ping(); d = s; } catch (e) { console.warn('Supabase unavailable', e); } } return DB = d; });
 /* which modules/topics the teacher has opened for students: {m: {n: [open topic numbers]}} */
 const ACCESS_DEF = { m: { 0: [1, 2, 3], 1: [1, 2, 3, 4, 5] } };
 let ACCESS = (() => { try { return JSON.parse(localStorage.getItem('a10d_access')) || ACCESS_DEF; } catch (e) { return ACCESS_DEF; } })();
@@ -67,6 +69,7 @@ async function pushCloud() { if (!srec) return; srec.p = P; srec.updated = Date.
 async function getStudent(id) { await dbReady; let r = ls.get('a10d_students', {})[id] || null; if (DB) { try { const s = await DB.doc('students/' + id).get(); if (s.exists) { const v = JSON.parse(JSON.stringify(s.data())); if (!r || (v.updated || 0) >= (r.updated || 0)) r = v; } } catch (e) { } } return r; }
 async function allStudents() { await dbReady; const map = { ...ls.get('a10d_students', {}) }; if (DB) { try { const q = await DB.collection('students').get(); for (const d of q.docs) { const v = JSON.parse(JSON.stringify(d.data() || {})); if (v.id && (!map[v.id] || (v.updated || 0) >= (map[v.id].updated || 0))) map[v.id] = v; } } catch (e) { } } return Object.values(map); }
 async function studentHash() { await dbReady; if (DB) { try { const s = await DB.doc('config/student').get(); if (s.exists && s.data().h) return s.data().h; } catch (e) { } } return ls.get('a10d_shash', null) || hash('s:english10'); }
+async function teacherOk(pw) { const h = await hash('t:' + pw); await dbReady; if (DB && DB.checkTeacher) { const ok = await DB.checkTeacher(h); if (ok !== null) return ok; } return h === await teacherHash(); }
 async function teacherHash() { await dbReady; if (DB) { try { const s = await DB.doc('config/teacher').get(); if (s.exists && s.data().h) return s.data().h; } catch (e) { } } return ls.get('a10d_thash', null) || hash('t:action10'); }
 
 function done(n, k, s, m) { const key = n + ':' + k, prev = P.act[key]; P.act[key] = { s: Math.max(s, prev?.s || 0), m, last: s, at: Date.now() }; saveP(); }
@@ -151,7 +154,7 @@ function openLogin(tab = 'student') {
     if (!r) r = { id, name: n, surname: s, cls: c, pin: ph, created: Date.now(), p: JSON.parse(JSON.stringify(P)) };
     if (!r.p) r.p = blankP();
     srec = r; who = { kind: 'student', id, name: r.name, surname: r.surname, cls: r.cls }; ls.set('a10d_who', who); P = Object.assign(blankP(), r.p); saveP(); pushCloud(); setAva(); closeModal(); toast(`Welcome, ${r.name}!`); route(); };
-  $('#fT').onsubmit = async e => { e.preventDefault(); if (await hash('t:' + $('#tP').value) !== await teacherHash()) { $('#tE').textContent = 'Wrong password.'; return; } who = { kind: 'teacher' }; ls.set('a10d_who', who); P = blankP(); loadLocal(); setAva(); closeModal(); go('teacher'); };
+  $('#fT').onsubmit = async e => { e.preventDefault(); if (!(await teacherOk($('#tP').value))) { $('#tE').textContent = 'Wrong password.'; return; } who = { kind: 'teacher' }; ls.set('a10d_who', who); P = blankP(); loadLocal(); setAva(); closeModal(); go('teacher'); };
 }
 
 /* ================= ENTRY GATE: choose Student or Teacher ================= */
@@ -173,7 +176,7 @@ function viewGate(v) {
     const id = 's' + await hash((n + '|' + sn + '|' + c).toLowerCase().replace(/\s+/g, ' ')); let r = await getStudent(id);
     if (!r) r = { id, name: n, surname: sn, cls: c, pin: '', created: Date.now(), p: blankP() }; if (!r.p) r.p = blankP();
     srec = r; who = { kind: 'student', id, name: r.name, surname: r.surname, cls: r.cls }; ls.set('a10d_who', who); P = Object.assign(blankP(), r.p); saveP(); pushCloud(); setAva(); drawNav(); toast(`Welcome, ${r.name}!`); location.hash = 'home'; route(); };
-  $('#gateT').onsubmit = async e => { e.preventDefault(); $('#gateTE').textContent = 'Checking…'; if (await hash('t:' + $('#gateTP').value) !== await teacherHash()) { $('#gateTE').textContent = 'Wrong password.'; return; }
+  $('#gateT').onsubmit = async e => { e.preventDefault(); $('#gateTE').textContent = 'Checking…'; if (!(await teacherOk($('#gateTP').value))) { $('#gateTE').textContent = 'Wrong password.'; return; }
     who = { kind: 'teacher' }; ls.set('a10d_who', who); P = blankP(); loadLocal(); setAva(); drawNav(); location.hash = 'teacher'; route(); };
 }
 function logout() { who = { kind: 'guest' }; srec = null; ls.set('a10d_who', who); loadLocal(); setAva(); drawNav(); toast('Logged out'); go('home'); route(); }
