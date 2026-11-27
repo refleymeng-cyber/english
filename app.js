@@ -39,6 +39,13 @@ const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSO
 let DB = null, DICT = null, TTS = null;
 const cap = n => (window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null));
 const dbReady = cap('db').then(d => DB = d);
+/* which modules/topics the teacher has opened for students: {m: {n: [open topic numbers]}} */
+const ACCESS_DEF = { m: { 0: [1, 2, 3], 1: [1, 2, 3, 4, 5] } };
+let ACCESS = (() => { try { return JSON.parse(localStorage.getItem('a10d_access')) || ACCESS_DEF; } catch (e) { return ACCESS_DEF; } })();
+dbReady.then(async () => { if (!DB) return; try { const d = DB.doc('config/access'); const s = await d.get(); if (s.exists && s.data().m) { ACCESS = s.data(); localStorage.setItem('a10d_access', JSON.stringify(ACCESS)); if (who.kind === 'student') route(); } d.onSnapshot && d.onSnapshot(x => { if (x.exists && x.data().m) { const was = JSON.stringify(ACCESS); ACCESS = x.data(); localStorage.setItem('a10d_access', JSON.stringify(ACCESS)); if (who.kind === 'student' && was !== JSON.stringify(ACCESS)) route(); } }, () => { }); } catch (e) { } });
+const allTopicNums = m => (m.topics || []).map((_, i) => i + 1);
+const openTopics = m => who.kind === 'student' ? (ACCESS.m[m.n] || []).filter(k => k <= (m.topics || []).length) : allTopicNums(m);
+const modOpen = m => openTopics(m).length > 0;
 cap('dictation').then(d => DICT = d);
 cap('tts').then(t => TTS = t);
 
@@ -222,6 +229,7 @@ const FACTS = ['The London Underground, opened in 1863, is the oldest undergroun
 const UJ = `<svg class="uj" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="u2"><rect width="60" height="30"/></clipPath><g clip-path="url(#u2)"><rect width="60" height="30" fill="#10264A"/><path d="M0 0l60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></g></svg>`;
 function starterArt() { return `<svg viewBox="0 0 400 300" style="width:100%;height:100%"><rect width="400" height="300" fill="#eaf3fd"/><g transform="translate(200 160)"><rect x="-120" y="-20" width="240" height="120" rx="12" fill="#10264A"/><rect x="-112" y="-28" width="224" height="120" rx="8" fill="#fbf3e4"/><path d="M0-28v120" stroke="#d9c7a3" stroke-width="3"/><circle cx="-56" cy="20" r="26" fill="#C8102E"/><path d="M-66 20h20M-56 10v20" stroke="#fff" stroke-width="5"/><rect x="26" y="-2" width="60" height="8" rx="4" fill="#D4AF37"/><rect x="26" y="16" width="48" height="8" rx="4" fill="#b8c4da"/><rect x="26" y="34" width="56" height="8" rx="4" fill="#b8c4da"/></g><text x="200" y="70" text-anchor="middle" font-family="Playfair Display,Georgia" font-weight="800" font-size="34" fill="#10264A">Starter</text></svg>`; }
 function mcard(m) { const p = modPct(m); const im = modImg(m.n);
+  if (!modOpen(m)) return `<div class="mcard locked"><div class="im">${im ? `<img src="${im}" alt="" loading="lazy">` : starterArt()}<span class="no">${m.n === 0 ? 'Starter' : 'Module ' + m.n}</span><span class="lockb">${ic('lock')}<b>Locked</b><small>Your teacher will open it</small></span></div><div class="bd"><h3>${esc(m.en)}</h3><div class="mute" style="font-size:14px">${m.topics.slice(0, 3).map(esc).join(' · ')}</div></div></div>`;
   return `<button class="mcard" data-go="m${m.n}"><div class="im">${im ? `<img src="${im}" alt="" loading="lazy">` : starterArt()}<span class="no">${m.n === 0 ? 'Starter' : 'Module ' + m.n}</span></div><div class="bd"><h3>${esc(m.en)}</h3><div class="mute" style="font-size:14px">${m.topics.slice(0, 3).map(esc).join(' · ')}</div><div class="bar"><i style="width:${p}%"></i></div><div class="explore"><span>Explore Module</span><span class="mute" style="font-weight:600">${p}% ${ic('arrow')}</span></div></div></button>`; }
 function bindGo(r) { $$('[data-go]', r).forEach(b => b.addEventListener('click', () => go(b.dataset.go))); }
 
@@ -327,21 +335,23 @@ function viewModules(v) {
 SECTIONS.escape = 'Escape Room'; MODULES.forEach(m => { if (!m.sections.includes('escape')) m.sections.splice(1, 0, 'escape'); });
 const SEC_IC = { escape: 'lock', overview: 'grid', vocabulary: 'book', reading: 'book', grammar: 'pen', listening: 'ear', speaking: 'chat', writing: 'pen', culture: 'globe', curricular: 'flask', liu: 'target', check: 'trophy' };
 function viewModule(v, m, sec) {
-  const TT = TOPICS[m.n] || [];
+  if (!modOpen(m)) { toast('This module is locked. Your teacher will open it soon.'); location.hash = 'modules'; return; }
+  const TT = TOPICS[m.n] || [], OT = openTopics(m);
   const tabs = ['overview', ...TT.map((_, i) => 't' + (i + 1)), ...['escape', 'check'].filter(x => m.sections.includes(x))];
   // old links like #m1-reading → the topic that contains reading
   if (!tabs.includes(sec.split('-')[0])) { const k = TT.findIndex(t => t.includes(sec) || (sec === 'grammar' && t.includes('g0'))); sec = k >= 0 ? 't' + (k + 1) + (sec === 'grammar' ? '-g0' : '-' + sec) : 'overview'; }
-  const top = sec.split('-')[0], sub = sec.split('-')[1];
+  let top = sec.split('-')[0], sub = sec.split('-')[1];
+  if (/^t\d$/.test(top) && !OT.includes(+top.slice(1))) { top = 't' + OT[0]; sub = undefined; }
   const im = modImg(m.n);
   v.innerHTML = `<div class="wrap"><div class="mhead">
    <div><div class="crumbs"><a href="#modules">Modules</a> / <span>${m.n === 0 ? 'Starter' : 'Module ' + m.n}</span></div><span class="tag">${m.n === 0 ? 'Revision module' : 'Module ' + m.n + ' · pp. ' + m.pages}</span><h1 style="font-size:clamp(36px,4.4vw,62px);margin:12px 0 14px">${esc(m.en)}</h1><p style="font-size:17px;color:#3e4d6c">${esc(m.desc)}</p>
     <ul class="goals">${m.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
     <div class="row" style="margin-top:20px"><div class="bar" style="flex:1;max-width:280px"><i style="width:${modPct(m)}%"></i></div><b>${modPct(m)}%</b><span class="mute">complete</span></div></div>
    <div class="mvis" id="mvis">${im ? `<img src="${im}" alt="">` : starterArt()}${m.shape && !settings.lite ? `<button class="hint" id="v3d" style="border:0;cursor:pointer;font-weight:700;color:var(--navy)">${has(ASSETS.modules[m.n]) ? '◎ View 3D model' : 'Drag to rotate · scroll to zoom'}</button>` : ''}</div></div>
-   <div class="tabs" id="tabs">${tabs.map(s => `<button data-s="${s}" class="${s === top ? 'on' : ''} ${/^t\d$/.test(s) ? 'ttab' : ''}">${/^t\d$/.test(s) ? `<span class="tn">${s.slice(1)}</span>${esc(m.topics[+s.slice(1) - 1])}` : ic(SEC_IC[s]) + SECTIONS[s]}${secDone(m, s) ? '<span class="d"></span>' : ''}</button>`).join('')}</div>
+   <div class="tabs" id="tabs">${tabs.map(s => `<button data-s="${s}" class="${s === top ? 'on' : ''} ${/^t\d$/.test(s) ? 'ttab' : ''} ${/^t\d$/.test(s) && !OT.includes(+s.slice(1)) ? 'locked' : ''}">${/^t\d$/.test(s) && !OT.includes(+s.slice(1)) ? ic('lock') : ''}${/^t\d$/.test(s) ? `<span class="tn">${s.slice(1)}</span>${esc(m.topics[+s.slice(1) - 1])}` : ic(SEC_IC[s]) + SECTIONS[s]}${secDone(m, s) ? '<span class="d"></span>' : ''}</button>`).join('')}</div>
    <div class="panel" id="panel"></div></div>`;
   const open = (s, sb) => { history.replaceState(null, '', '#m' + m.n + (s === 'overview' ? '' : '-' + s + (sb ? '-' + sb : ''))); $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.s === s)); stopSpeech(); if (/^t\d$/.test(s)) renderTopic($('#panel'), m, +s.slice(1), sb, open); else renderSection($('#panel'), m, s); };
-  $$('#tabs button').forEach(b => b.onclick = () => open(b.dataset.s));
+  $$('#tabs button').forEach(b => b.onclick = () => { if (b.classList.contains('locked')) return toast('This topic is locked. Your teacher will open it soon.'); open(b.dataset.s); });
   open(top, sub);
   const live = () => {
     import('./3d.js').then(async ({ createViewer }) => {
@@ -376,7 +386,7 @@ function renderTopic(el, m, k, sub, open) {
   el.innerHTML = `<div class="tophead"><div class="tnum"><small>Topic</small><b>${k}</b><span>of ${N}</span></div><div class="tinfo"><span class="tag">${m.n === 0 ? 'Starter' : 'Module ' + m.n} · Topic ${k}</span><h2>${esc(name)}</h2>
      <div class="tsteps" id="tsteps">${items.map((x, i) => `<button data-x="${x}" class="${x === sub ? 'on' : ''}"><i>${i + 1}</i>${ic(itemIcon(x))}<span>${esc(itemLabel(m, x))}</span>${secDone(m, x) ? `<b class="ok">${ic('check')}</b>` : ''}</button>`).join('')}</div></div></div>
    <div id="tpanel"></div>
-   <div class="tnav">${k > 1 ? `<button class="btn line" data-go="${k - 1}">${ic('arrow')}<span>Topic ${k - 1}: ${esc(m.topics[k - 2] || '')}</span></button>` : '<span></span>'}${k < N ? `<button class="btn red" data-go="${k + 1}"><span>Next topic: ${esc(m.topics[k] || '')}</span>${ic('arrow')}</button>` : (m.sections.includes('check') ? `<button class="btn red" data-chk="1"><span>Progress Check</span>${ic('trophy')}</button>` : '')}</div>`;
+   <div class="tnav">${k > 1 ? `<button class="btn line" data-go="${k - 1}">${ic('arrow')}<span>Topic ${k - 1}: ${esc(m.topics[k - 2] || '')}</span></button>` : '<span></span>'}${k < N && openTopics(m).includes(k + 1) ? `<button class="btn red" data-go="${k + 1}"><span>Next topic: ${esc(m.topics[k] || '')}</span>${ic('arrow')}</button>` : (m.sections.includes('check') ? `<button class="btn red" data-chk="1"><span>Progress Check</span>${ic('trophy')}</button>` : '')}</div>`;
   const show = x => { sub = x; history.replaceState(null, '', '#m' + m.n + '-t' + k + '-' + x); $$('#tsteps button', el).forEach(b => b.classList.toggle('on', b.dataset.x === x)); stopSpeech(); const p = $('#tpanel', el); p.innerHTML = ''; delete p.dataset.inner; delete p.dataset.done; p.className = ''; renderSection(p, m, x); };
   $$('#tsteps button', el).forEach(b => b.onclick = () => show(b.dataset.x));
   $$('[data-go]', el).forEach(b => b.onclick = () => { open('t' + b.dataset.go); scrollTo({ top: $('#tabs').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' }); });
@@ -634,10 +644,10 @@ function secCheck(el, m, after) {
 
 /* ================= HUB pages (Reading Zone etc.) ================= */
 let hubSel = 1;
-function hubBar(kind) { const list = MODULES.filter(m => m.sections.includes(kind === 'grammar' ? 'grammar' : kind) || (kind === 'vocabulary')); return `<div class="modes" style="margin-bottom:24px">${list.map(m => `<button data-hubm="${m.n}" class="${m.n === hubSel ? 'on' : ''}">${m.n === 0 ? 'Starter' : 'M' + m.n + ' · ' + esc(m.short)}</button>`).join('')}</div>`; }
+function hubBar(kind) { const list = MODULES.filter(m => modOpen(m) && (m.sections.includes(kind === 'grammar' ? 'grammar' : kind) || (kind === 'vocabulary'))); return `<div class="modes" style="margin-bottom:24px">${list.map(m => `<button data-hubm="${m.n}" class="${m.n === hubSel ? 'on' : ''}">${m.n === 0 ? 'Starter' : 'M' + m.n + ' · ' + esc(m.short)}</button>`).join('')}</div>`; }
 function viewHub(v, kind) {
   const T = { reading: ['Reading Zone', 'Magazine-style texts with instant translations, read-aloud and five task types.'], listening: ['Listening Studio', 'Practise listening with original scripts, speed control and transcripts.'], speaking: ['Speaking Club', 'Answer, describe and discuss — speak into the microphone or type.'], writing: ['Writing Studio', 'Plan, write and save articles, stories, essays, emails and reviews.'] }[kind];
-  const list = MODULES.filter(m => m.sections.includes(kind)); if (!list.find(m => m.n === hubSel)) hubSel = list[0].n;
+  let list = MODULES.filter(m => modOpen(m) && m.sections.includes(kind)); if (!list.length) list = [M(0)].filter(m => m.sections.includes(kind)).concat(MODULES.filter(m => m.sections.includes(kind))).slice(0, 1); if (!list.find(m => m.n === hubSel)) hubSel = list[0].n;
   v.innerHTML = `<div class="wrap"><div class="ph"><span class="tag">Skills</span><h1 style="font-size:clamp(40px,5vw,64px);margin-top:10px">${T[0]}</h1><p>${T[1]}</p></div><div class="panel" id="hp" style="padding-top:20px"></div></div>`;
   const draw = () => { const m = M(hubSel); const bar = `<div class="modes" style="margin-bottom:24px">${list.map(x => `<button data-hubm="${x.n}" class="${x.n === hubSel ? 'on' : ''}">M${x.n} · ${esc(x.short)}</button>`).join('')}</div>`; const el = $('#hp');
     ({ reading: secReading, listening: secListening, speaking: secSpeaking, writing: secWriting })[kind](el, m, () => { }, bar, n => { hubSel = n; stopSpeech(); draw(); }); };
@@ -647,14 +657,14 @@ function viewHub(v, kind) {
 /* ================= GRAMMAR LAB ================= */
 function viewGrammar(v) {
   v.innerHTML = `<div class="wrap"><div class="ph"><span class="tag">Grammar Lab</span><h1 style="font-size:clamp(40px,5vw,64px);margin-top:10px">Grammar Lab</h1><p>Every grammar point of the coursebook, module by module — with rules, examples and instant feedback.</p></div><div class="panel" id="gp" style="padding-top:20px"></div></div>`;
-  const draw = () => { const m = M(hubSel); const el = $('#gp'); const bar = `<div class="modes" style="margin-bottom:24px">${MODULES.map(x => `<button data-hubm="${x.n}" class="${x.n === hubSel ? 'on' : ''}">${x.n === 0 ? 'Starter' : 'M' + x.n + ' · ' + esc(x.short)}</button>`).join('')}</div>`;
+  const draw = () => { if (!modOpen(M(hubSel))) hubSel = (MODULES.find(modOpen) || M(0)).n; const m = M(hubSel); const el = $('#gp'); const bar = `<div class="modes" style="margin-bottom:24px">${MODULES.filter(modOpen).map(x => `<button data-hubm="${x.n}" class="${x.n === hubSel ? 'on' : ''}">${x.n === 0 ? 'Starter' : 'M' + x.n + ' · ' + esc(x.short)}</button>`).join('')}</div>`;
     secGrammar(el, m, 0, null, bar, n => { hubSel = n; draw(); }); };
   draw();
 }
 /* ================= VOCABULARY PAGE ================= */
 function viewVocab(v) {
   v.innerHTML = `<div class="wrap"><div class="ph"><span class="tag">Word bank</span><h1 style="font-size:clamp(40px,5vw,64px);margin-top:10px">Vocabulary</h1><p>${MODULES.reduce((a, m) => a + m.vocab.length, 0)} key words with British pronunciation, transcription, Kazakh translation and examples. You have learned <b>${learned()}</b>.</p></div><div class="panel" id="vp" style="padding-top:20px"></div></div>`;
-  const draw = () => { const m = M(hubSel); const el = $('#vp'); const bar = `<div class="modes" style="margin-bottom:10px">${MODULES.map(x => `<button data-hubm="${x.n}" class="${x.n === hubSel ? 'on' : ''}">${x.n === 0 ? 'Starter' : 'M' + x.n + ' · ' + esc(x.short)}</button>`).join('')}</div>`;
+  const draw = () => { if (!modOpen(M(hubSel))) hubSel = (MODULES.find(modOpen) || M(0)).n; const m = M(hubSel); const el = $('#vp'); const bar = `<div class="modes" style="margin-bottom:10px">${MODULES.filter(modOpen).map(x => `<button data-hubm="${x.n}" class="${x.n === hubSel ? 'on' : ''}">${x.n === 0 ? 'Starter' : 'M' + x.n + ' · ' + esc(x.short)}</button>`).join('')}</div>`;
     secVocab(el, m, () => { }, bar, n => { hubSel = n; draw(); }); };
   draw();
 }
@@ -682,7 +692,7 @@ function viewGames(v) {
    <div class="g3" style="padding:20px 0 80px">${GAMES.map(g => `<button class="gcard" data-go="game-${g.id}"><div class="im">${gameArt(g.k)}</div><div class="bd"><div class="between"><h3>${g.t}</h3><span class="chip">${ic('trophy')} ${P.games[g.id] ?? 0}</span></div><p class="mute" style="margin-top:8px">${g.d}</p><div class="explore" style="margin-top:14px"><span>Play now</span>${ic('arrow')}</div></div></button>`).join('')}</div></div>`;
   bindGo(v);
 }
-const allMods = () => MODULES.filter(m => m.n > 0);
+const allMods = () => { const a = MODULES.filter(m => m.n > 0 && modOpen(m)); return a.length ? a : [M(1)]; };
 function qPool(kind) {
   const g = allMods().flatMap(m => m.grammar.flatMap(t => t.ex.map(([q, o, a, why]) => ({ q, opts: o, a: o[a], why }))));
   const vq = allMods().flatMap(m => m.vocab.map(w => ({ q: `What does “${w[0]}” mean?`, opts: [w[2], ...pick(m.vocab.filter(x => x !== w), 2).map(x => x[2])], a: w[2], kz: 1 })));
@@ -797,6 +807,7 @@ async function viewTeacher(v) {
   if (who.kind !== 'teacher') { v.innerHTML = `<div class="wrap"><div class="ph"><h1 style="font-size:48px">Teacher dashboard</h1><p>Please log in as a teacher from the profile menu.</p><div class="act"><button class="btn red" id="li">${ic('lock')}Log in</button></div></div></div>`; $('#li').onclick = () => openLogin('teacher'); return; }
   v.innerHTML = `<div class="wrap"><div class="ph"><span class="tag">Teacher</span><h1 style="font-size:clamp(40px,5vw,64px);margin-top:10px">Teacher dashboard</h1><p>Students’ results across every module. Data from students who logged in on this device or through the shared link.</p></div>
    <div class="row" style="margin:20px 0"><select class="inp" id="fc" style="max-width:200px"><option value="">All classes</option>${['10 A', '10 Ә', '10 Б', '10 В', '10 Г', '10 Ғ', '10 Д'].map(c => `<option ${tf.c === c ? 'selected' : ''}>${c}</option>`).join('')}</select><input class="inp" id="fq" style="max-width:280px" placeholder="Search students…" value="${esc(tf.q)}"><button class="btn line sm" id="rf">${ic('refresh')}Refresh</button><button class="btn line sm" id="csv">${ic('download')}Copy CSV</button><button class="btn line sm" id="spw">${ic('users')}Student password</button><button class="btn line sm" id="pw">${ic('lock')}Change password</button></div>
+   <div class="card acc" id="acc"></div>
    <div id="tt"><div class="card mute">Loading…</div></div><h2 style="font-size:32px;margin:40px 0 16px">Writing to grade</h2><div id="tw"></div><div style="height:80px"></div></div>`;
   let S = [];
   const draw = () => {
@@ -810,6 +821,12 @@ async function viewTeacher(v) {
   const load = async () => { S = await allStudents(); draw(); };
   $('#fc').onchange = e => { tf.c = e.target.value; draw(); }; $('#fq').oninput = e => { tf.q = e.target.value; draw(); }; $('#rf').onclick = load;
   $('#csv').onclick = () => { const rows = [['Surname', 'First name', 'Class', 'Overall %', 'Words', ...MODULES.map(m => m.n === 0 ? 'Starter %' : 'M' + m.n + ' %'), ...MODULES.filter(m => m.sections.includes('check')).map(m => (m.n === 0 ? 'Starter' : 'M' + m.n) + ' test %')]]; S.filter(s => s.p).forEach(s => { const p = Object.assign(blankP(), s.p); rows.push([s.surname, s.name, s.cls, overall(p), learned(p), ...MODULES.map(m => modPct(m, p)), ...MODULES.filter(m => m.sections.includes('check')).map(m => p.tests[m.n]?.pct ?? '')]); }); const txt = rows.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n'); navigator.clipboard.writeText(txt).then(() => toast('Table copied — paste it into Excel'), () => { const d = modal(`<h3>CSV</h3><p class="mute">Select and copy the text.</p><textarea class="inp" readonly style="min-height:260px">${esc(txt)}</textarea>`, true); $('textarea', d).select(); }); };
+  const accDraw = () => { const A = ACCESS.m; $('#acc').innerHTML = `<div class="between"><div><h3>${ic('lock')} Open for students</h3><p class="mute" style="margin:4px 0 0">Students see only the modules and topics you open. Tap a topic to open or close it.</p></div><span class="accst" id="accst"></span></div>
+      <div class="accg">${MODULES.map(m => { const on = (A[m.n] || []), all = allTopicNums(m); return `<div class="accm ${on.length ? 'on' : ''}"><div class="acch"><b>${m.n === 0 ? 'Starter' : 'Module ' + m.n}</b><span>${esc(m.short)}</span><button class="acca" data-all="${m.n}">${on.length === all.length ? 'Close all' : 'Open all'}</button></div><div class="acct">${m.topics.map((t, i) => `<button class="${on.includes(i + 1) ? 'on' : ''}" data-m="${m.n}" data-t="${i + 1}">${on.includes(i + 1) ? ic('check') : ic('lock')}${i + 1}. ${esc(t)}</button>`).join('')}</div></div>`; }).join('')}</div>`;
+    const save = async () => { localStorage.setItem('a10d_access', JSON.stringify(ACCESS)); $('#accst').textContent = 'Saving…'; await dbReady; if (DB) { try { await DB.doc('config/access').set(ACCESS); $('#accst').textContent = '✓ Saved for all students'; } catch (e) { $('#accst').textContent = 'Saved on this device only'; } } else $('#accst').textContent = 'Saved on this device'; };
+    $$('#acc [data-t]').forEach(b => b.onclick = () => { const n = +b.dataset.m, t = +b.dataset.t; const a = new Set(ACCESS.m[n] || []); a.has(t) ? a.delete(t) : a.add(t); ACCESS = { m: { ...ACCESS.m, [n]: [...a].sort((x, y) => x - y) } }; accDraw(); save(); });
+    $$('#acc [data-all]').forEach(b => b.onclick = () => { const m = M(+b.dataset.all), all = allTopicNums(m); const full = (ACCESS.m[m.n] || []).length === all.length; ACCESS = { m: { ...ACCESS.m, [m.n]: full ? [] : all } }; accDraw(); save(); }); };
+  accDraw();
   $('#spw').onclick = () => { const d = modal(`<h2 style="font-size:28px">Class password for students</h2><p class="mute" style="margin-top:6px">Students enter their name, surname, class and this password to log in. Default password: <b>english10</b></p><form id="fsp" style="margin-top:16px"><div class="fld"><label>New class password</label><input class="inp" id="sp1" minlength="4" required></div><div class="err" id="spe"></div><button class="btn red" style="width:100%">Save</button></form>`);
     $('#fsp', d).onsubmit = async e => { e.preventDefault(); const h = await hash('s:' + $('#sp1').value); ls.set('a10d_shash', h); if (DB) { try { await DB.doc('config/student').set({ h }); } catch (er) { $('#spe').textContent = 'Saved on this device only.'; return; } } closeModal(); toast('Student password saved'); }; };
   $('#pw').onclick = () => { const d = modal(`<h2 style="font-size:28px">Change password</h2><form id="fp" style="margin-top:16px"><div class="fld"><label>New password</label><input class="inp" id="p1" type="password" minlength="5" required></div><div class="fld"><label>Repeat it</label><input class="inp" id="p2" type="password" required></div><div class="err" id="pe"></div><button class="btn red" style="width:100%">Save</button></form>`); $('#fp', d).onsubmit = async e => { e.preventDefault(); if ($('#p1').value !== $('#p2').value) { $('#pe').textContent = 'The passwords do not match.'; return; } const h = await hash('t:' + $('#p1').value); ls.set('a10d_thash', h); if (DB) { try { await DB.doc('config/teacher').set({ h }); } catch (er) { } } closeModal(); toast('Password changed'); }; };
