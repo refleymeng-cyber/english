@@ -1,6 +1,7 @@
 import { MODULES, SECTIONS, SECTION_INFO } from './data.js';
 import { DEFS, GLOSS, ICONS, WORD_ICON } from './extra.js';
 import { viewKit } from './kit.js';
+import { secEscape } from './escape.js';
 import { viewReactor } from './reactor.js';
 import { viewBattle, viewJoin } from './battle.js';
 
@@ -65,7 +66,7 @@ function modPct(m, p = P) { const a = acts(m); return Math.round(a.filter(k => p
 function overall(p = P) { return Math.round(MODULES.reduce((s, m) => s + modPct(m, p), 0) / MODULES.length); }
 function completedMods(p = P) { return MODULES.filter(m => (p.tests[m.n]?.pct ?? -1) >= 60 || (!m.sections.includes('check') && modPct(m, p) === 100)).length; }
 function learned(p = P) { return Object.keys(p.words).length; }
-const secDone = (m, s) => { const map = { vocabulary: ['v'], reading: ['r'], listening: ['l'], speaking: ['s'], writing: ['w'], culture: ['c'], curricular: ['u'], liu: ['liu'], check: ['chk'], grammar: m.grammar ? m.grammar.map((_, i) => 'g' + i) : [] }; const k = map[s]; return k && k.length && k.every(x => P.act[m.n + ':' + x]); };
+const secDone = (m, s) => { const map = { escape: ['esc'], vocabulary: ['v'], reading: ['r'], listening: ['l'], speaking: ['s'], writing: ['w'], culture: ['c'], curricular: ['u'], liu: ['liu'], check: ['chk'], grammar: m.grammar ? m.grammar.map((_, i) => 'g' + i) : [] }; const k = map[s]; return k && k.length && k.every(x => P.act[m.n + ':' + x]); };
 
 /* ================= speech ================= */
 let voices = [];
@@ -289,7 +290,8 @@ function viewModules(v) {
 }
 
 /* ================= MODULE PAGE ================= */
-const SEC_IC = { overview: 'grid', vocabulary: 'book', reading: 'book', grammar: 'pen', listening: 'ear', speaking: 'chat', writing: 'pen', culture: 'globe', curricular: 'flask', liu: 'target', check: 'trophy' };
+SECTIONS.escape = 'Escape Room'; MODULES.forEach(m => { if (!m.sections.includes('escape')) m.sections.splice(1, 0, 'escape'); });
+const SEC_IC = { escape: 'lock', overview: 'grid', vocabulary: 'book', reading: 'book', grammar: 'pen', listening: 'ear', speaking: 'chat', writing: 'pen', culture: 'globe', curricular: 'flask', liu: 'target', check: 'trophy' };
 function viewModule(v, m, sec) {
   if (!m.sections.includes(sec)) sec = 'overview';
   const im = modImg(m.n);
@@ -316,6 +318,7 @@ function markTab(m) { $$('#tabs button').forEach(b => { const s = b.dataset.s; i
 function renderSection(el, m, s) {
   const after = () => markTab(m);
   if (s === 'overview') return secOverview(el, m);
+  if (s === 'escape') return secEscape(el, m, { $, $$, esc, ic, say, toast, modImg, cleanup }, (sc, mx) => { done(m.n, 'esc', sc, mx); after(); });
   if (s === 'vocabulary') return secVocab(el, m, after);
   if (s === 'reading') return secReading(el, m, after);
   if (s === 'grammar') return secGrammar(el, m, 0, after);
