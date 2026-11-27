@@ -163,3 +163,5 @@ export function createGame3D(canvas, kind) {
     B.start(); return { set(s) { if (s.stars != null) lit = s.stars; if (s.level != null) active = s.level; }, dispose: B.dispose };
   }
 }
+
+export { base, makeBus, makeTree, makeLamp, phys, gold, red, navy, tex, dot, shadowFloor, cast, ease };

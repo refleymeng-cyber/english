@@ -1,6 +1,8 @@
 import { MODULES, SECTIONS, SECTION_INFO } from './data.js';
 import { DEFS, GLOSS, ICONS, WORD_ICON } from './extra.js';
 import { viewKit } from './kit.js';
+import { viewReactor } from './reactor.js';
+import { viewBattle, viewJoin } from './battle.js';
 
 /* =============================================================
    ASSETS — drop your own images into the artifact with these
@@ -98,7 +100,7 @@ function closeModal() { $('#modal').innerHTML = ''; }
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#pmenu').classList.add('hidden'); } });
 
 /* ================= navigation ================= */
-const NAV = [['home', 'Home', 'home'], ['modules', 'Modules', 'grid'], ['grammar', 'Grammar', 'pen'], ['vocabulary', 'Vocabulary', 'book'], ['games', 'Games', 'game'], ['kit', 'Lesson Kit', 'download'], ['progress', 'Progress', 'chart']];
+const NAV = [['home', 'Home', 'home'], ['modules', 'Modules', 'grid'], ['grammar', 'Grammar', 'pen'], ['vocabulary', 'Vocabulary', 'book'], ['games', 'Games', 'game'], ['reactor', 'Reactor', 'atom'], ['battle', 'Live Battle', 'bolt'], ['kit', 'Lesson Kit', 'download'], ['progress', 'Progress', 'chart']];
 $('#menu').innerHTML = NAV.map(([h, t, i]) => `<a href="#${h}" data-nav="${h}">${ic(i)}${t}</a>`).join('');
 $('#burger').innerHTML = ic('grid');
 $('#burger').onclick = () => $('#menu').classList.toggle('open');
@@ -149,7 +151,7 @@ addEventListener('hashchange', route);
 function route() {
   cleanup.forEach(f => { try { f(); } catch (e) { } }); cleanup = []; stopSpeech();
   const h = (location.hash || '#home').slice(1);
-  const top = h.startsWith('m') && /^m\d/.test(h) ? 'modules' : ['reading', 'listening', 'speaking', 'writing'].includes(h) ? 'modules' : h.startsWith('game') ? 'games' : h.startsWith('kit') ? 'kit' : h;
+  const top = h.startsWith('m') && /^m\d/.test(h) ? 'modules' : ['reading', 'listening', 'speaking', 'writing'].includes(h) ? 'modules' : h.startsWith('game') ? 'games' : h.startsWith('kit') ? 'kit' : h.startsWith('battle') ? 'battle' : h;
   $$('#menu a').forEach(a => a.classList.toggle('on', a.dataset.nav === top));
   const v = $('#view'); scrollTo(0, 0);
   if (h === 'home' || h === 'top') return viewHome(v);
@@ -162,6 +164,10 @@ function route() {
   if (h === 'progress') { viewProgress(v); return decoratePH('progress', 'trophy'); }
   if (['reading', 'listening', 'speaking', 'writing'].includes(h)) { viewHub(v, h); return decoratePH(h, { reading: 'book', listening: 'ear', speaking: 'chat', writing: 'pen' }[h]); }
   mm = h.match(/^kit(?:-(\d)(?:-(\w+))?)?$/); if (mm) return viewKit(v, { $, $$, esc, ic, say, stopSpeech, toast, modImg, cleanup, cap, decoratePH }, mm[1] ? +mm[1] : 1, mm[2]);
+  const H = { $, $$, esc, ic, say, stopSpeech, toast, modImg, cleanup, cap, decoratePH, hasGL };
+  if (h === 'reactor') return viewReactor(v, H);
+  if (h === 'battle') return viewBattle(v, H);
+  mm = h.match(/^join-(\d{4,6})$/); if (mm) return viewJoin(v, H, mm[1]);
   if (h === 'teacher') return viewTeacher(v);
   viewHome(v);
 }
@@ -229,6 +235,11 @@ function viewHome(v) {
     <div class="ctrls" id="ctl2"><span>Tap a gold dot to learn more</span><button class="btn sm red" id="go3d">${ic('globe')}Explore in 3D</button></div></div>
   </div></section>
   <div class="ujline"></div>
+  <section class="band spot"><div class="wrap"><div class="head"><div><span class="tag">Beyond the textbook</span><h2 style="margin-top:10px">English, seen from a new angle</h2></div></div>
+   <div class="spotg"><a class="spc sp-r" href="#reactor"><div class="spt"><small>Science × English</small><h3>English Reactor</h3><p>Words are built from elements — like molecules. Combine prefixes, roots and suffixes in a 3D reactor and discover 125 compounds.</p><span class="explore"><span>Enter the lab</span>${ic('arrow')}</span></div>
+     <div class="spe"><span class="pe c-p" style="--c:#C8102E;--s:#fde5e8"><b>Un</b><span>un-</span></span><em>+</em><span class="pe c-r" style="--c:#1d4fb8;--s:#e3ecfb"><b>Bl</b><span>believe</span></span><em>+</em><span class="pe c-s" style="--c:#B5893A;--s:#fbf0d6"><b>Ab</b><span>-able</span></span><em>=</em><b class="spw">unbelievable</b></div></a>
+    <a class="spc sp-b" href="#battle"><div class="spt"><small>Whole class · live</small><h3>Live Class Battle</h3><p>Students scan a QR code and answer on their phones. Four teams race their buses from Astana to London on the big screen.</p><span class="explore"><span>Start a battle</span>${ic('arrow')}</span></div>
+     <div class="spteams"><span style="--c:#d0101f">▲ London Lions</span><span style="--c:#1d3f9a">◆ Oxford Owls</span><span style="--c:#e0a81c">● Astana Eagles</span><span style="--c:#16a5a0">■ Almaty Snow Leopards</span></div></a></div></div></section>
   <section class="band"><div class="wrap"><div class="head"><div><span class="tag">Your coursebook</span><h2 style="margin-top:10px">Nine modules, nine worlds</h2></div><p>From DNA and natural disasters to robots and space — choose a module and start exploring.</p></div>
    <div class="rail">${mods.map(mcard).join('')}</div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="g3 today">${(() => { const all = MODULES.flatMap(m => m.vocab.map(w => [...w, m])); const d = Math.floor(Date.now() / 864e5); const w = all[d % all.length]; const f = FACTS[d % FACTS.length]; const ov = overall();
