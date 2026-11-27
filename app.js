@@ -2,6 +2,7 @@ import { MODULES, SECTIONS, SECTION_INFO } from './data.js';
 import { DEFS, GLOSS, ICONS, WORD_ICON } from './extra.js';
 import { viewKit } from './kit.js';
 import { secEscape } from './escape.js';
+import { INNOV, renderInnov } from './innov.js';
 import { viewReactor } from './reactor.js';
 import { viewBattle, viewJoin } from './battle.js';
 
@@ -319,7 +320,16 @@ function viewModule(v, m, sec) {
   if (m.shape && !settings.lite) { if (has(ASSETS.modules[m.n])) $('#v3d').onclick = live; else live(); }
 }
 function markTab(m) { $$('#tabs button').forEach(b => { const s = b.dataset.s; if (secDone(m, s) && !$('.d', b)) b.insertAdjacentHTML('beforeend', '<span class="d"></span>'); }); }
+const innovPref = {};
 function renderSection(el, m, s) {
+  if (INNOV[s] && !el.dataset.inner) {
+    const I = INNOV[s]; let mode = innovPref[s] || 'c';
+    el.innerHTML = `<div class="ibar"><div class="iseg"><button data-x="c">${ic(SEC_IC[s])}Classic</button><button data-x="i" class="inn"><span class="ii">${I.icon}</span>${esc(I.name)}<em>NEW</em></button></div><p>${esc(I.tag)}</p></div><div id="isub"></div>`;
+    const sub = $('#isub', el); sub.dataset.inner = 1;
+    const show = x => { mode = innovPref[s] = x; $$('.iseg button', el).forEach(b => b.classList.toggle('on', b.dataset.x === x)); stopSpeech(); sub.innerHTML = ''; delete sub.dataset.done;
+      if (x === 'i') renderInnov(sub, m, s, { $, $$, esc, ic, say, stopSpeech, toast, cleanup, getDict: () => DICT }); else renderSection(sub, m, s); };
+    $$('.iseg button', el).forEach(b => b.onclick = () => show(b.dataset.x)); show(mode); return;
+  }
   const after = () => markTab(m);
   if (s === 'overview') return secOverview(el, m);
   if (s === 'escape') return secEscape(el, m, { $, $$, esc, ic, say, toast, modImg, cleanup }, (sc, mx) => { done(m.n, 'esc', sc, mx); after(); });
