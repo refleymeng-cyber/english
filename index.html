@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ACTION 10 · English Discovery</title>
+<title>English in Action</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
@@ -551,7 +551,7 @@ body.battling header.nav,body.battling>footer,body.joinmode header.nav,body.join
 /* compact nav for 9 items */
 .menu a{white-space:nowrap}
 @media(min-width:1061px) and (max-width:1560px){.menu a{padding:10px 9px;font-size:14px;gap:6px}.menu a .ic{width:16px;height:16px}}
-@media(min-width:1061px) and (max-width:1320px){.menu a .ic{display:none}.menu a{padding:10px 8px}}
+@media(min-width:1061px) and (max-width:1500px){.menu a .ic{display:none}.menu a{padding:10px 7px;font-size:13.5px}.logo span b{font-size:20px}}
 .nav .brand,.nav .logo{white-space:nowrap;flex:none}
 
 .spot .spotg{display:grid;grid-template-columns:1fr 1fr;gap:20px}
@@ -758,17 +758,33 @@ body.battling header.nav,body.battling>footer,body.joinmode header.nav,body.join
 .onlyone .tlist{display:none}.onlyone .glab{grid-template-columns:1fr!important}
 .pills a{display:inline-flex;gap:6px;align-items:center;padding:8px 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--gl);color:#10264A;font-weight:600;transition:transform .2s}.pills a:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px var(--gold)}
 @media(max-width:700px){.tophead{flex-direction:column;align-items:flex-start}.tnum{width:76px;height:84px}.tnum b{font-size:38px}}
+
+/* ===== entry gate ===== */
+body.gated header.nav,body.gated>footer{display:none}
+.gate{position:relative;min-height:100vh;display:grid;place-items:center;padding:40px 18px;overflow:hidden;background:radial-gradient(120% 90% at 70% 20%,#1d3f9a,#10264A 55%,#081631)}
+.gbg{position:absolute;inset:-40px;background:url(assets/hero-book-london.webp) center/cover;opacity:.22;filter:blur(2px);animation:ihk 24s ease-in-out infinite alternate}
+.gate::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,#C8102E 0 33.3%,#fff 33.3% 66.6%,#D4AF37 66.6%)}
+.gin{position:relative;z-index:1;width:min(640px,100%);text-align:center;color:#fff}
+.glogo{display:inline-flex;align-items:center;gap:14px;background:rgba(255,255,255,.08);border-radius:20px;padding:10px 18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.glogo svg{width:54px;height:36px}.glogo b{display:block;font:700 26px "Playfair Display",serif;text-align:left}.glogo small{display:block;color:#f6d27a;font-size:12px;letter-spacing:.06em;text-align:left}
+.gin h1{font-size:clamp(44px,7vw,76px);color:#fff;margin:26px 0 22px;line-height:1.05}.gin h1 span{display:block;font-size:.45em;color:#f6d27a;margin-top:8px}
+.groles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grole{border:0;border-radius:26px;padding:28px 18px;background:rgba(255,255,255,.96);color:#10264A;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 30px 50px -24px #000,0 0 0 3px transparent;transition:transform .25s,box-shadow .25s;animation:slideup .6s cubic-bezier(.2,1.2,.4,1) both}.grole:nth-child(2){animation-delay:.12s}
+.grole:hover{transform:translateY(-8px);box-shadow:0 30px 50px -24px #000,0 0 0 3px #f6d27a}.gi{font-size:58px;line-height:1}.grole b{font:700 24px "Playfair Display",serif}.grole small{color:#5b6886;font-size:14px}
+.gform{text-align:left;background:#fff;color:#10264A;border-radius:26px;padding:26px;box-shadow:0 30px 50px -24px #000;animation:slideup .5s cubic-bezier(.2,1.2,.4,1)}.gform h3{font-size:24px;margin-bottom:14px}
+.gback{display:block;margin:12px auto 0;border:0;background:none;color:#5b6886;font-weight:600}
+@media(max-width:600px){.groles{grid-template-columns:1fr}}
+.logo span b{white-space:nowrap}
 </style>
 </head>
 <body>
 <header class="nav"><div class="wrap">
-  <a class="logo" href="#home" aria-label="ACTION 10 for Kazakhstan — Home"><svg viewBox="0 0 60 40" aria-hidden="true"><clipPath id="cj"><rect width="60" height="40" rx="4"/></clipPath><g clip-path="url(#cj)"><rect width="60" height="40" fill="#10264A"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></g></svg><span><b>ACTION 10</b><small>FOR KAZAKHSTAN</small></span></a>
+  <a class="logo" href="#home" aria-label="English in Action — Home"><svg viewBox="0 0 60 40" aria-hidden="true"><clipPath id="cj"><rect width="60" height="40" rx="4"/></clipPath><g clip-path="url(#cj)"><rect width="60" height="40" fill="#10264A"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></g></svg><span><b>English in Action</b><small>GRADE 10 · KAZAKHSTAN</small></span></a>
   <nav class="menu" id="menu"></nav>
   <button class="burger" id="burger" aria-label="Menu"></button>
   <div class="prof"><button class="ava" id="ava" aria-label="Profile">G</button><div class="pmenu hidden" id="pmenu"></div></div>
 </div></header>
 <main id="view"></main>
-<footer><div class="wrap"><span>ACTION 10 — English Discovery · built on the topics of “Action for Kazakhstan — Grade 10, Science Schools”. All texts, audio scripts and exercises on this site are original practice material.</span><span>3D: Damaged Helmet © theblueturtle_ (CC BY-NC 4.0) · Robot Expressive by Tomás Laulhé (CC0) · Avocado by Microsoft (CC0) · Earth &amp; Moon textures: three.js examples</span></div></footer>
+<footer><div class="wrap"><span>English in Action · built on the topics of “Action for Kazakhstan — Grade 10, Science Schools”. All texts, audio scripts and exercises on this site are original practice material.</span><span>3D: Damaged Helmet © theblueturtle_ (CC BY-NC 4.0) · Robot Expressive by Tomás Laulhé (CC0) · Avocado by Microsoft (CC0) · Earth &amp; Moon textures: three.js examples</span></div></footer>
 <div id="modal"></div>
 <script type="module" src="./app.js"></script>
 </body>

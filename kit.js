@@ -121,14 +121,14 @@ function keyHTML(sh) {
 function headHTML(m, sh, key) {
   const lv = LV[sh.level], total = sh.tasks.reduce((s, t) => s + pts(t), 0), img = X.modImg(m.n) || 'assets/hero-background.webp';
   return `<header class="wh"><div class="hb" style="--c:${lv.col}"><div class="hbimg" style="background-image:url('${img}')"></div>
-   <div class="hbt"><span class="hm">ACTION 10 · ${m.n === 0 ? 'Starter' : 'Module ' + m.n}${sh.ai ? ' · ✦ AI version' : ''}</span><h1>${key ? 'Answer key' : 'Worksheet'}</h1><p>${e(m.en)}</p></div>
+   <div class="hbt"><span class="hm">English in Action · ${m.n === 0 ? 'Starter' : 'Module ' + m.n}${sh.ai ? ' · ✦ AI version' : ''}</span><h1>${key ? 'Answer key' : 'Worksheet'}</h1><p>${e(m.en)}</p></div>
    <div class="lvb" style="--c:${lv.col};--s:${lv.soft}"><b>${sh.level}</b><span>Level ${sh.level} · ${lv.name}<i>${'★'.repeat(lv.stars)}${'☆'.repeat(3 - lv.stars)}</i></span></div><div class="flagbar"><i></i><i></i><i></i></div></div>
   ${key ? '' : `<div class="nm"><span>Name <i></i></span><span>Class <i class="s"></i></span><span>Date <i class="s"></i></span><span class="sc">Score <i class="s"></i> / ${total}</span></div>`}</header>`;
 }
 function paginate(box, m, sh, { sheet = true, key = false } = {}) {
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-12000px;top:0;zoom:1'; document.body.appendChild(host);
   const PIN_H = 1123 - 52 - 84, made = [];
-  const mk = () => { const p = document.createElement('div'); p.className = 'a4'; p.innerHTML = `<div class="pin"></div><svg class="wm" viewBox="0 0 24 24">${ICONS[{ 1: 'dna', 2: 'mountain', 3: 'vr', 4: 'leaf', 5: 'book', 6: 'brain', 7: 'cpu', 8: 'planet', 9: 'atom' }[m.n] || 'globe']}</svg><footer><span>ACTION 10 · English Discovery</span><span class="pg"></span></footer>`; p.style.setProperty('--lc', LV[sh.level].col); host.appendChild(p); made.push(p); return p.firstChild; };
+  const mk = () => { const p = document.createElement('div'); p.className = 'a4'; p.innerHTML = `<div class="pin"></div><svg class="wm" viewBox="0 0 24 24">${ICONS[{ 1: 'dna', 2: 'mountain', 3: 'vr', 4: 'leaf', 5: 'book', 6: 'brain', 7: 'cpu', 8: 'planet', 9: 'atom' }[m.n] || 'globe']}</svg><footer><span>English in Action</span><span class="pg"></span></footer>`; p.style.setProperty('--lc', LV[sh.level].col); host.appendChild(p); made.push(p); return p.firstChild; };
   const fill = (headerHTML, blocks) => {
     let inner = mk(); inner.insertAdjacentHTML('beforeend', headerHTML);
     for (const html of blocks) {
@@ -163,7 +163,7 @@ function infoHTML(m) {
     <div class="sd"><div class="fct"><b>${R ? e(R.title) : 'Did you know?'}</b><p>${e(fact)}</p></div><div class="qr">${qrSVG(SITE + '#m' + m.n)}<span>Scan &amp; practise<br>online</span></div></div>
    </div>
   </div>
-  <footer><span>ACTION 10 · English Discovery</span><span>${m.n === 0 ? 'Starter' : 'Module ' + m.n} · Infographic</span></footer></div>`;
+  <footer><span>English in Action</span><span>${m.n === 0 ? 'Starter' : 'Module ' + m.n} · Infographic</span></footer></div>`;
 }
 
 /* ---------- export (PDF / PNG) ---------- */
@@ -300,7 +300,7 @@ function videoView(w, m) {
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(11,29,61,.15)'); g.addColorStop(.55, 'rgba(11,29,61,.55)'); g.addColorStop(1, 'rgba(11,29,61,.95)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     const a = ease(t / 1.2); c.globalAlpha = a; c.fillStyle = '#D4AF37'; rr(80, 430 - 20 * (1 - a), 210, 44, 22); c.fill(); c.fillStyle = '#10264A'; c.font = `800 18px ${SAN}`; c.textAlign = 'left'; c.fillText(m.n === 0 ? 'STARTER' : 'MODULE ' + m.n, 104, 459 - 20 * (1 - a));
     const b = ease((t - .5) / 1.2); c.globalAlpha = b; c.fillStyle = '#fff'; c.font = `700 66px ${SER}`; wrap(m.en, 80, 540 + 30 * (1 - b), 1000, 74);
-    const d = ease((t - 1.3) / 1); c.globalAlpha = d; c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `500 22px ${SAN}`; c.fillText('Video lesson · ACTION 10 · English Discovery', 80, 650); c.globalAlpha = 1;
+    const d = ease((t - 1.3) / 1); c.globalAlpha = d; c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `500 22px ${SAN}`; c.fillText('Video lesson · English in Action', 80, 650); c.globalAlpha = 1;
   }, `Welcome to ${m.n === 0 ? 'the Starter module' : 'Module ' + m.n}: ${m.en}.`);
   const title = (ch, big, sub, key) => add(ch, 3.6, (t) => {
     const im = A[key]; if (im) { const z = 1.05 + t * .035, iw = W * z, ih = iw * im.height / im.width; c.drawImage(im, (W - iw) / 2 + t * 8, (H - ih) / 2, iw, ih); } else bg(t, true);
@@ -351,7 +351,7 @@ function videoView(w, m) {
       else { confetti(t - 6.2); const p = ease((t - 6.2) / .6); c.globalAlpha = p; c.fillStyle = '#1f9d6b'; c.font = `800 30px ${SAN}`; c.fillText('✓  ' + q.opts[q.a], W / 2, 545); c.fillStyle = '#3e4d6c'; c.font = `500 24px ${SAN}`; wrap(q.why || '', W / 2, 595, 1000, 32, 'center'); c.globalAlpha = 1; }
     }, q.q.replace(/_{2,}/, 'blank') + ' ... ' + q.opts.map((o, k) => L(k) + ': ' + o).join('. ')));
   }
-  add('Finish', 6, (t) => { bg(t, true); confetti(t, 90); stars(t, W / 2, 330); const a = ease(t / .8); c.globalAlpha = a; c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `700 92px ${SER}`; c.fillText('Well done!', W / 2, 340 + 20 * (1 - a)); c.fillStyle = '#D4AF37'; c.font = `600 28px ${SAN}`; c.fillText(`You have finished the ${m.n === 0 ? 'Starter' : 'Module ' + m.n} video lesson`, W / 2, 410); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = `500 22px ${SAN}`; c.fillText('Practise more on ACTION 10 · English Discovery', W / 2, 460); c.globalAlpha = 1; }, 'Well done! See you in the next lesson.');
+  add('Finish', 6, (t) => { bg(t, true); confetti(t, 90); stars(t, W / 2, 330); const a = ease(t / .8); c.globalAlpha = a; c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `700 92px ${SER}`; c.fillText('Well done!', W / 2, 340 + 20 * (1 - a)); c.fillStyle = '#D4AF37'; c.font = `600 28px ${SAN}`; c.fillText(`You have finished the ${m.n === 0 ? 'Starter' : 'Module ' + m.n} video lesson`, W / 2, 410); c.fillStyle = 'rgba(255,255,255,.8)'; c.font = `500 22px ${SAN}`; c.fillText('Practise more on English in Action', W / 2, 460); c.globalAlpha = 1; }, 'Well done! See you in the next lesson.');
   let start = 0; const starts = S.map(s => { const a = start; start += s.dur; return a; }); const TOTAL = start;
   // UI
   const chs = [...new Set(S.map(s => s.ch))];

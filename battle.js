@@ -161,7 +161,7 @@ export function viewJoin(v, helpers, code) {
   X.cleanup.push(() => { alive = false; try { peer && peer.destroy(); } catch (e) { } });
   const scr = html => { v.innerHTML = `<div class="jp">${html}</div>`; };
   const form = () => {
-    scr(`<div class="jhead"><span>ACTION 10 · Live Battle</span><b>Game ${esc(code)}</b></div><h1>Join the race!</h1>
+    scr(`<div class="jhead"><span>English in Action · Live Battle</span><b>Game ${esc(code)}</b></div><h1>Join the race!</h1>
       <label class="jl">Your name<input id="jn" maxlength="18" value="${esc(name)}" placeholder="e.g. Aruzhan" autocomplete="off"></label>
       <p class="jl">Choose your team</p><div class="jteams">${TEAMS.map((tm, t) => `<button data-t="${t}" style="--c:${tm.col}" class="${t === team ? 'on' : ''}"><i>${tm.sh}</i>${esc(tm.name)}</button>`).join('')}</div>
       <button class="jgo" id="jgo">Join</button><p class="jmsg" id="jmsg"></p>`);

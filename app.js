@@ -59,6 +59,7 @@ function saveP() {
 async function pushCloud() { if (!srec) return; srec.p = P; srec.updated = Date.now(); const all = ls.get('a10d_students', {}); all[srec.id] = srec; ls.set('a10d_students', all); await dbReady; if (DB) { try { await DB.doc('students/' + srec.id).set(JSON.parse(JSON.stringify(srec))); } catch (e) { } } }
 async function getStudent(id) { await dbReady; let r = ls.get('a10d_students', {})[id] || null; if (DB) { try { const s = await DB.doc('students/' + id).get(); if (s.exists) { const v = JSON.parse(JSON.stringify(s.data())); if (!r || (v.updated || 0) >= (r.updated || 0)) r = v; } } catch (e) { } } return r; }
 async function allStudents() { await dbReady; const map = { ...ls.get('a10d_students', {}) }; if (DB) { try { const q = await DB.collection('students').get(); for (const d of q.docs) { const v = JSON.parse(JSON.stringify(d.data() || {})); if (v.id && (!map[v.id] || (v.updated || 0) >= (map[v.id].updated || 0))) map[v.id] = v; } } catch (e) { } } return Object.values(map); }
+async function studentHash() { await dbReady; if (DB) { try { const s = await DB.doc('config/student').get(); if (s.exists && s.data().h) return s.data().h; } catch (e) { } } return ls.get('a10d_shash', null) || hash('s:english10'); }
 async function teacherHash() { await dbReady; if (DB) { try { const s = await DB.doc('config/teacher').get(); if (s.exists && s.data().h) return s.data().h; } catch (e) { } } return ls.get('a10d_thash', null) || hash('t:action10'); }
 
 function done(n, k, s, m) { const key = n + ':' + k, prev = P.act[key]; P.act[key] = { s: Math.max(s, prev?.s || 0), m, last: s, at: Date.now() }; saveP(); }
@@ -103,7 +104,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#p
 
 /* ================= navigation ================= */
 const NAV = [['home', 'Home', 'home'], ['modules', 'Modules', 'grid'], ['grammar', 'Grammar', 'pen'], ['vocabulary', 'Vocabulary', 'book'], ['games', 'Games', 'game'], ['reactor', 'Reactor', 'atom'], ['battle', 'Live Battle', 'bolt'], ['kit', 'Lesson Kit', 'download'], ['progress', 'Progress', 'chart']];
-$('#menu').innerHTML = NAV.map(([h, t, i]) => `<a href="#${h}" data-nav="${h}">${ic(i)}${t}</a>`).join('');
+const STUDENT_HIDE = ['battle', 'kit'];
+function drawNav() { $('#menu').innerHTML = NAV.filter(([h]) => !(who.kind === 'student' && STUDENT_HIDE.includes(h))).concat(who.kind === 'teacher' ? [['teacher', 'Dashboard', 'users']] : []).map(([h, t, i]) => `<a href="#${h}" data-nav="${h}">${ic(i)}${t}</a>`).join(''); }
+drawNav();
 $('#burger').innerHTML = ic('grid');
 $('#burger').onclick = () => $('#menu').classList.toggle('open');
 $('#menu').addEventListener('click', () => $('#menu').classList.remove('open'));
@@ -143,7 +146,30 @@ function openLogin(tab = 'student') {
     srec = r; who = { kind: 'student', id, name: r.name, surname: r.surname, cls: r.cls }; ls.set('a10d_who', who); P = Object.assign(blankP(), r.p); saveP(); pushCloud(); setAva(); closeModal(); toast(`Welcome, ${r.name}!`); route(); };
   $('#fT').onsubmit = async e => { e.preventDefault(); if (await hash('t:' + $('#tP').value) !== await teacherHash()) { $('#tE').textContent = 'Wrong password.'; return; } who = { kind: 'teacher' }; ls.set('a10d_who', who); P = blankP(); loadLocal(); setAva(); closeModal(); go('teacher'); };
 }
-function logout() { who = { kind: 'guest' }; srec = null; ls.set('a10d_who', who); loadLocal(); setAva(); toast('Logged out'); go('home'); }
+
+/* ================= ENTRY GATE: choose Student or Teacher ================= */
+function viewGate(v) {
+  const CLS = ['10 A', '10 Ә', '10 Б', '10 В', '10 Г', '10 Ғ', '10 Д'];
+  v.innerHTML = `<section class="gate"><div class="gbg"></div><div class="gin">
+    <div class="glogo">${$('.logo svg').outerHTML}<div><b>English in Action</b><small>Grade 10 · Science Schools · Kazakhstan</small></div></div>
+    <h1>Welcome!<span>Who are you?</span></h1>
+    <div class="groles"><button class="grole" data-r="student"><span class="gi">🎓</span><b>I'm a student</b><small>Learn, play and track your progress</small></button><button class="grole" data-r="teacher"><span class="gi">👩‍🏫</span><b>I'm a teacher</b><small>Dashboard, lesson kit and live battles</small></button></div>
+    <form class="gform hidden" id="gateS"><h3>🎓 Student login</h3><div class="g2" style="gap:12px"><div class="fld"><label for="gateN">First name</label><input class="inp" id="gateN" required autocomplete="given-name"></div><div class="fld"><label for="gateF">Surname</label><input class="inp" id="gateF" required autocomplete="family-name"></div></div>
+      <div class="g2" style="gap:12px"><div class="fld"><label for="gateC">Class</label><select class="inp" id="gateC">${CLS.map(c => `<option>${c}</option>`).join('')}</select></div><div class="fld"><label for="gateP">Password from your teacher</label><input class="inp" id="gateP" type="password" required></div></div>
+      <div class="err" id="gateSE"></div><button class="btn red" style="width:100%">Enter the classroom ${ic('arrow')}</button><button type="button" class="gback">← back</button></form>
+    <form class="gform hidden" id="gateT"><h3>👩‍🏫 Teacher login</h3><div class="fld"><label for="gateTP">Teacher password</label><input class="inp" id="gateTP" type="password" required></div><div class="err" id="gateTE"></div><button class="btn red" style="width:100%">Open the dashboard ${ic('arrow')}</button><button type="button" class="gback">← back</button></form>
+  </div></section>`;
+  const pick = r => { $('.groles', v).classList.toggle('hidden', !!r); $('#gateS').classList.toggle('hidden', r !== 'student'); $('#gateT').classList.toggle('hidden', r !== 'teacher'); if (r) setTimeout(() => (r === 'student' ? $('#gateN') : $('#gateTP')).focus(), 50); };
+  $$('.grole', v).forEach(b => b.onclick = () => pick(b.dataset.r)); $$('.gback', v).forEach(b => b.onclick = () => pick(null));
+  $('#gateS').onsubmit = async e => { e.preventDefault(); const n = $('#gateN').value.trim(), sn = $('#gateF').value.trim(), c = $('#gateC').value, p = $('#gateP').value;
+    $('#gateSE').textContent = 'Checking…'; if (await hash('s:' + p) !== await studentHash()) { $('#gateSE').textContent = 'Wrong password. Ask your teacher for the class password.'; return; }
+    const id = 's' + await hash((n + '|' + sn + '|' + c).toLowerCase().replace(/\s+/g, ' ')); let r = await getStudent(id);
+    if (!r) r = { id, name: n, surname: sn, cls: c, pin: '', created: Date.now(), p: blankP() }; if (!r.p) r.p = blankP();
+    srec = r; who = { kind: 'student', id, name: r.name, surname: r.surname, cls: r.cls }; ls.set('a10d_who', who); P = Object.assign(blankP(), r.p); saveP(); pushCloud(); setAva(); drawNav(); toast(`Welcome, ${r.name}!`); location.hash = 'home'; route(); };
+  $('#gateT').onsubmit = async e => { e.preventDefault(); $('#gateTE').textContent = 'Checking…'; if (await hash('t:' + $('#gateTP').value) !== await teacherHash()) { $('#gateTE').textContent = 'Wrong password.'; return; }
+    who = { kind: 'teacher' }; ls.set('a10d_who', who); P = blankP(); loadLocal(); setAva(); drawNav(); location.hash = 'teacher'; route(); };
+}
+function logout() { who = { kind: 'guest' }; srec = null; ls.set('a10d_who', who); loadLocal(); setAva(); drawNav(); toast('Logged out'); go('home'); route(); }
 if (who.kind === 'student') getStudent(who.id).then(r => { if (r) { srec = r; const local = ls.get('a10d_p_' + who.id, null); P = Object.assign(blankP(), (local && (r.updated || 0) <= (ls.get('a10d_students', {})[r.id]?.updated || 0)) ? local : (r.p || local || blankP())); route(); } });
 
 /* ================= router ================= */
@@ -156,6 +182,9 @@ function route() {
   const top = h.startsWith('m') && /^m\d/.test(h) ? 'modules' : ['reading', 'listening', 'speaking', 'writing'].includes(h) ? 'modules' : h.startsWith('game') ? 'games' : h.startsWith('kit') ? 'kit' : h.startsWith('battle') ? 'battle' : h;
   $$('#menu a').forEach(a => a.classList.toggle('on', a.dataset.nav === top));
   const v = $('#view'); scrollTo(0, 0);
+  if (who.kind === 'guest' && !/^join-/.test(h)) { document.body.classList.add('gated'); return viewGate(v); }
+  document.body.classList.remove('gated');
+  if (who.kind === 'student' && (/^kit/.test(h) || h === 'battle' || h === 'teacher')) { toast('This page is for teachers'); location.hash = 'home'; return; }
   if (h === 'home' || h === 'top') return viewHome(v);
   if (h === 'modules') { viewModules(v); return decoratePH('modules', 'grid'); }
   let mm = h.match(/^m(\d)(?:-([\w-]+))?$/); if (mm && M(+mm[1])) return viewModule(v, M(+mm[1]), mm[2] || 'overview');
@@ -240,8 +269,8 @@ function viewHome(v) {
   <section class="band spot"><div class="wrap"><div class="head"><div><span class="tag">Beyond the textbook</span><h2 style="margin-top:10px">English, seen from a new angle</h2></div></div>
    <div class="spotg"><a class="spc sp-r" href="#reactor"><div class="spt"><small>Science × English</small><h3>English Reactor</h3><p>Words are built from elements — like molecules. Combine prefixes, roots and suffixes in a 3D reactor and discover 125 compounds.</p><span class="explore"><span>Enter the lab</span>${ic('arrow')}</span></div>
      <div class="spe"><span class="pe c-p" style="--c:#C8102E;--s:#fde5e8"><b>Un</b><span>un-</span></span><em>+</em><span class="pe c-r" style="--c:#1d4fb8;--s:#e3ecfb"><b>Bl</b><span>believe</span></span><em>+</em><span class="pe c-s" style="--c:#B5893A;--s:#fbf0d6"><b>Ab</b><span>-able</span></span><em>=</em><b class="spw">unbelievable</b></div></a>
-    <a class="spc sp-b" href="#battle"><div class="spt"><small>Whole class · live</small><h3>Live Class Battle</h3><p>Students scan a QR code and answer on their phones. Four teams race their buses from Astana to London on the big screen.</p><span class="explore"><span>Start a battle</span>${ic('arrow')}</span></div>
-     <div class="spteams"><span style="--c:#d0101f">▲ London Lions</span><span style="--c:#1d3f9a">◆ Oxford Owls</span><span style="--c:#e0a81c">● Astana Eagles</span><span style="--c:#16a5a0">■ Almaty Snow Leopards</span></div></a></div></div></section>
+    ${who.kind === 'student' ? `<a class="spc sp-b" href="#m1-escape"><div class="spt"><small>Every module · 8 minutes</small><h3>Escape Rooms</h3><p>You are locked in a laboratory, a volcano observatory, a space station… Open five padlocks with your English and escape!</p><span class="explore"><span>Try Module 1</span>${ic('arrow')}</span></div><div class="spteams"><span style="--c:#d0101f">🔒 5 padlocks</span><span style="--c:#1d3f9a">⏱ 8 minutes</span><span style="--c:#e0a81c">💡 3 hints</span><span style="--c:#16a5a0">⭐ 3 stars</span></div></a>` : `<a class="spc sp-b" href="#battle"><div class="spt"><small>Whole class · live</small><h3>Live Class Battle</h3><p>Students scan a QR code and answer on their phones. Four teams race their buses from Astana to London on the big screen.</p><span class="explore"><span>Start a battle</span>${ic('arrow')}</span></div>
+     <div class="spteams"><span style="--c:#d0101f">▲ London Lions</span><span style="--c:#1d3f9a">◆ Oxford Owls</span><span style="--c:#e0a81c">● Astana Eagles</span><span style="--c:#16a5a0">■ Almaty Snow Leopards</span></div></a>`}</div></div></section>
   <section class="band"><div class="wrap"><div class="head"><div><span class="tag">Your coursebook</span><h2 style="margin-top:10px">Nine modules, nine worlds</h2></div><p>From DNA and natural disasters to robots and space — choose a module and start exploring.</p></div>
    <div class="rail">${mods.map(mcard).join('')}</div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="g3 today">${(() => { const all = MODULES.flatMap(m => m.vocab.map(w => [...w, m])); const d = Math.floor(Date.now() / 864e5); const w = all[d % all.length]; const f = FACTS[d % FACTS.length]; const ov = overall();
@@ -384,8 +413,8 @@ function secOverview(el, m) {
   el.innerHTML = `<div class="g2"><div class="card"><span class="tag">In this module</span><h2 style="font-size:30px;margin:10px 0 14px">Topics</h2><div class="pills">${m.topics.map((t, i) => `<a href="#m${m.n}-t${i + 1}" style="text-decoration:none"><b style="color:var(--red)">${i + 1}</b> ${esc(t)}</a>`).join('')}</div>
    ${m.grammar ? `<h3 style="margin:24px 0 8px">Grammar</h3><div class="pills">${m.grammar.map(g => `<span style="cursor:default">${esc(g.t)}</span>`).join('')}</div>` : ''}
    ${m.writing ? `<h3 style="margin:24px 0 8px">Writing</h3><p class="mute">${esc(m.writing.type)}</p>` : ''}</div>
-   <div class="card kitpromo"><span class="tag">Lesson Kit</span><h2 style="font-size:30px;margin:10px 0 6px">Ready for your lesson</h2><p class="mute">Materials for this module to print, share or show on the projector.</p>
-    <div class="kpl">${[['ws', 'pen', 'Levelled worksheets', 'Levels A · B · C with answer key'], ['info', 'chart', 'Infographic poster', 'A4 colour poster with QR code'], ['video', 'play', 'Video lesson', 'Animated, narrated, downloadable']].map(([k, i, t, d]) => `<a href="#kit-${m.n}-${k}"><span class="b">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('arrow')}</a>`).join('')}</div></div></div>`;
+   ${who.kind === 'student' ? `<div class="card kitpromo"><span class="tag">Challenge</span><h2 style="font-size:30px;margin:10px 0 6px">Can you escape?</h2><p class="mute">Open five padlocks with your English and escape from the ${esc(m.short)} room!</p><div class="kpl"><a href="#m${m.n}-escape"><span class="b">${ic('lock')}</span><span><b>Escape Room</b><small>8 minutes · 5 padlocks</small></span>${ic('arrow')}</a>${m.sections.includes('check') ? `<a href="#m${m.n}-check"><span class="b">${ic('trophy')}</span><span><b>Progress Check</b><small>Classic test or Boss Battle</small></span>${ic('arrow')}</a>` : ''}</div></div></div>` : `<div class="card kitpromo"><span class="tag">Lesson Kit</span><h2 style="font-size:30px;margin:10px 0 6px">Ready for your lesson</h2><p class="mute">Materials for this module to print, share or show on the projector.</p>
+    <div class="kpl">${[['ws', 'pen', 'Levelled worksheets', 'Levels A · B · C with answer key'], ['info', 'chart', 'Infographic poster', 'A4 colour poster with QR code'], ['video', 'play', 'Video lesson', 'Animated, narrated, downloadable']].map(([k, i, t, d]) => `<a href="#kit-${m.n}-${k}"><span class="b">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('arrow')}</a>`).join('')}</div></div></div>`}`;
 }
 
 /* ---------- vocabulary ---------- */
@@ -767,7 +796,7 @@ let tf = { c: '', q: '' };
 async function viewTeacher(v) {
   if (who.kind !== 'teacher') { v.innerHTML = `<div class="wrap"><div class="ph"><h1 style="font-size:48px">Teacher dashboard</h1><p>Please log in as a teacher from the profile menu.</p><div class="act"><button class="btn red" id="li">${ic('lock')}Log in</button></div></div></div>`; $('#li').onclick = () => openLogin('teacher'); return; }
   v.innerHTML = `<div class="wrap"><div class="ph"><span class="tag">Teacher</span><h1 style="font-size:clamp(40px,5vw,64px);margin-top:10px">Teacher dashboard</h1><p>Students’ results across every module. Data from students who logged in on this device or through the shared link.</p></div>
-   <div class="row" style="margin:20px 0"><select class="inp" id="fc" style="max-width:200px"><option value="">All classes</option>${['10 A', '10 Ә', '10 Б', '10 В', '10 Г', '10 Ғ', '10 Д'].map(c => `<option ${tf.c === c ? 'selected' : ''}>${c}</option>`).join('')}</select><input class="inp" id="fq" style="max-width:280px" placeholder="Search students…" value="${esc(tf.q)}"><button class="btn line sm" id="rf">${ic('refresh')}Refresh</button><button class="btn line sm" id="csv">${ic('download')}Copy CSV</button><button class="btn line sm" id="pw">${ic('lock')}Change password</button></div>
+   <div class="row" style="margin:20px 0"><select class="inp" id="fc" style="max-width:200px"><option value="">All classes</option>${['10 A', '10 Ә', '10 Б', '10 В', '10 Г', '10 Ғ', '10 Д'].map(c => `<option ${tf.c === c ? 'selected' : ''}>${c}</option>`).join('')}</select><input class="inp" id="fq" style="max-width:280px" placeholder="Search students…" value="${esc(tf.q)}"><button class="btn line sm" id="rf">${ic('refresh')}Refresh</button><button class="btn line sm" id="csv">${ic('download')}Copy CSV</button><button class="btn line sm" id="spw">${ic('users')}Student password</button><button class="btn line sm" id="pw">${ic('lock')}Change password</button></div>
    <div id="tt"><div class="card mute">Loading…</div></div><h2 style="font-size:32px;margin:40px 0 16px">Writing to grade</h2><div id="tw"></div><div style="height:80px"></div></div>`;
   let S = [];
   const draw = () => {
@@ -781,6 +810,8 @@ async function viewTeacher(v) {
   const load = async () => { S = await allStudents(); draw(); };
   $('#fc').onchange = e => { tf.c = e.target.value; draw(); }; $('#fq').oninput = e => { tf.q = e.target.value; draw(); }; $('#rf').onclick = load;
   $('#csv').onclick = () => { const rows = [['Surname', 'First name', 'Class', 'Overall %', 'Words', ...MODULES.map(m => m.n === 0 ? 'Starter %' : 'M' + m.n + ' %'), ...MODULES.filter(m => m.sections.includes('check')).map(m => (m.n === 0 ? 'Starter' : 'M' + m.n) + ' test %')]]; S.filter(s => s.p).forEach(s => { const p = Object.assign(blankP(), s.p); rows.push([s.surname, s.name, s.cls, overall(p), learned(p), ...MODULES.map(m => modPct(m, p)), ...MODULES.filter(m => m.sections.includes('check')).map(m => p.tests[m.n]?.pct ?? '')]); }); const txt = rows.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n'); navigator.clipboard.writeText(txt).then(() => toast('Table copied — paste it into Excel'), () => { const d = modal(`<h3>CSV</h3><p class="mute">Select and copy the text.</p><textarea class="inp" readonly style="min-height:260px">${esc(txt)}</textarea>`, true); $('textarea', d).select(); }); };
+  $('#spw').onclick = () => { const d = modal(`<h2 style="font-size:28px">Class password for students</h2><p class="mute" style="margin-top:6px">Students enter their name, surname, class and this password to log in. Default password: <b>english10</b></p><form id="fsp" style="margin-top:16px"><div class="fld"><label>New class password</label><input class="inp" id="sp1" minlength="4" required></div><div class="err" id="spe"></div><button class="btn red" style="width:100%">Save</button></form>`);
+    $('#fsp', d).onsubmit = async e => { e.preventDefault(); const h = await hash('s:' + $('#sp1').value); ls.set('a10d_shash', h); if (DB) { try { await DB.doc('config/student').set({ h }); } catch (er) { $('#spe').textContent = 'Saved on this device only.'; return; } } closeModal(); toast('Student password saved'); }; };
   $('#pw').onclick = () => { const d = modal(`<h2 style="font-size:28px">Change password</h2><form id="fp" style="margin-top:16px"><div class="fld"><label>New password</label><input class="inp" id="p1" type="password" minlength="5" required></div><div class="fld"><label>Repeat it</label><input class="inp" id="p2" type="password" required></div><div class="err" id="pe"></div><button class="btn red" style="width:100%">Save</button></form>`); $('#fp', d).onsubmit = async e => { e.preventDefault(); if ($('#p1').value !== $('#p2').value) { $('#pe').textContent = 'The passwords do not match.'; return; } const h = await hash('t:' + $('#p1').value); ls.set('a10d_thash', h); if (DB) { try { await DB.doc('config/teacher').set({ h }); } catch (er) { } } closeModal(); toast('Password changed'); }; };
   await dbReady; if (DB) { try { const un = DB.collection('students').onSnapshot(() => load(), () => { }); cleanup.push(un); } catch (e) { } }
   load();

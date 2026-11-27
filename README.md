@@ -1,4 +1,4 @@
-# ACTION 10 — English Discovery
+# English in Action
 
 Interactive learning site for the "Action for Kazakhstan — Grade 10, Science Schools" English course: modules, Grammar Lab, Vocabulary, Reading / Listening / Speaking / Writing studios, 3D games and progress tracking.
 
