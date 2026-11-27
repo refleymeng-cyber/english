@@ -40,7 +40,7 @@ let DB = null, DICT = null, TTS = null;
 const cap = n => (window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null));
 import { SUPABASE } from './config.js';
 import { createSupabaseDB } from './sb.js';
-const dbReady = cap('db').then(async d => { if (!d && SUPABASE.url && SUPABASE.key) { try { const s = createSupabaseDB(SUPABASE.url, SUPABASE.key); await s.ping(); d = s; } catch (e) { console.warn('Supabase unavailable', e); } } return DB = d; });
+const dbReady = cap('db').then(async d => { if (SUPABASE.url && SUPABASE.key) { try { const s = createSupabaseDB(SUPABASE.url, SUPABASE.key); await Promise.race([s.ping(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000))]); return DB = s; } catch (e) { console.warn('Supabase unavailable — using the built-in storage', e); } } return DB = d; });
 /* which modules/topics the teacher has opened for students: {m: {n: [open topic numbers]}} */
 const ACCESS_DEF = { m: { 0: [1, 2, 3], 1: [1, 2, 3, 4, 5] } };
 let ACCESS = (() => { try { return JSON.parse(localStorage.getItem('a10d_access')) || ACCESS_DEF; } catch (e) { return ACCESS_DEF; } })();
