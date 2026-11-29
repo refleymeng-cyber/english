@@ -115,7 +115,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#p
 /* ================= navigation ================= */
 const NAV = [['home', 'Home', 'home'], ['modules', 'Modules', 'grid'], ['grammar', 'Grammar', 'pen'], ['vocabulary', 'Vocabulary', 'book'], ['games', 'Games', 'game'], ['reactor', 'Reactor', 'atom'], ['battle', 'Live Battle', 'bolt'], ['kit', 'Lesson Kit', 'download'], ['progress', 'Progress', 'chart']];
 const STUDENT_HIDE = ['battle', 'kit', 'games', 'reactor'];
-function drawNav() { $('#menu').innerHTML = NAV.filter(([h]) => h !== 'progress' && !(who.kind === 'student' && STUDENT_HIDE.includes(h))).concat(who.kind === 'teacher' ? [['teacher', 'Dashboard', 'users']] : []).map(([h, t, i]) => `<a href="#${h}" data-nav="${h}">${ic(i)}${t}</a>`).join(''); }
+function drawNav() { $('#menu').innerHTML = NAV.filter(([h]) => !['progress', 'grammar', 'vocabulary'].includes(h) && !(who.kind === 'student' && STUDENT_HIDE.includes(h))).concat(who.kind === 'teacher' ? [['teacher', 'Dashboard', 'users']] : []).map(([h, t, i]) => `<a href="#${h}" data-nav="${h}">${ic(i)}${t}</a>`).join(''); }
 drawNav();
 $('#burger').innerHTML = ic('grid');
 $('#burger').onclick = () => $('#menu').classList.toggle('open');
@@ -187,7 +187,7 @@ function go(h) { if (location.hash === '#' + h) route(); else location.hash = h;
 addEventListener('hashchange', route);
 function route() {
   cleanup.forEach(f => { try { f(); } catch (e) { } }); cleanup = []; stopSpeech();
-  const h = (location.hash || '#home').slice(1);
+  let h = (location.hash || '#home').slice(1);
   const top = h.startsWith('m') && /^m\d/.test(h) ? 'modules' : ['reading', 'listening', 'speaking', 'writing'].includes(h) ? 'modules' : h.startsWith('game') ? 'games' : h.startsWith('kit') ? 'kit' : h.startsWith('battle') ? 'battle' : h;
   $$('#menu a').forEach(a => a.classList.toggle('on', a.dataset.nav === top));
   const v = $('#view'); scrollTo(0, 0);
@@ -198,6 +198,7 @@ function route() {
   if (h === 'home' || h === 'top') return viewHome(v);
   if (h === 'modules') { viewModules(v); return decoratePH('modules', 'grid'); }
   let mm = h.match(/^m(\d)(?:-([\w-]+))?$/); if (mm && M(+mm[1])) return viewModule(v, M(+mm[1]), mm[2] || 'overview');
+  { const hm = h.match(/^(grammar|vocabulary)-(\d)$/); if (hm && modOpen(M(+hm[2]))) { hubSel = +hm[2]; h = hm[1]; } }
   if (h === 'grammar') { viewGrammar(v); return decoratePH('grammar', 'pen'); }
   if (h === 'vocabulary') { viewVocab(v); return decoratePH('vocabulary', 'book'); }
   if (h === 'games') { viewGames(v); return decoratePH('games', 'game'); }
@@ -427,7 +428,11 @@ function secOverview(el, m) {
    ${m.grammar ? `<h3 style="margin:24px 0 8px">Grammar</h3><div class="pills">${m.grammar.map(g => `<span style="cursor:default">${esc(g.t)}</span>`).join('')}</div>` : ''}
    ${m.writing ? `<h3 style="margin:24px 0 8px">Writing</h3><p class="mute">${esc(m.writing.type)}</p>` : ''}</div>
    ${who.kind === 'student' ? `<div class="card kitpromo"><span class="tag">Challenge</span><h2 style="font-size:30px;margin:10px 0 6px">Can you escape?</h2><p class="mute">Open five padlocks with your English and escape from the ${esc(m.short)} room!</p><div class="kpl"><a href="#m${m.n}-escape"><span class="b">${ic('lock')}</span><span><b>Escape Room</b><small>8 minutes · 5 padlocks</small></span>${ic('arrow')}</a>${m.sections.includes('check') ? `<a href="#m${m.n}-check"><span class="b">${ic('trophy')}</span><span><b>Progress Check</b><small>Classic test or Boss Battle</small></span>${ic('arrow')}</a>` : ''}</div></div></div>` : `<div class="card kitpromo"><span class="tag">Lesson Kit</span><h2 style="font-size:30px;margin:10px 0 6px">Ready for your lesson</h2><p class="mute">Materials for this module to print, share or show on the projector.</p>
-    <div class="kpl">${[['ws', 'pen', 'Levelled worksheets', 'Levels A · B · C with answer key'], ['info', 'chart', 'Infographic poster', 'A4 colour poster with QR code'], ['video', 'play', 'Video lesson', 'Animated, narrated, downloadable']].map(([k, i, t, d]) => `<a href="#kit-${m.n}-${k}"><span class="b">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('arrow')}</a>`).join('')}</div></div></div>`}`;
+    <div class="kpl">${[['ws', 'pen', 'Differentiated tasks', 'Levels A · B · C with answer key'], ['info', 'chart', 'Infographic poster', 'A4 colour poster with QR code'], ['video', 'play', 'Video lesson', 'Animated, narrated, downloadable']].map(([k, i, t, d]) => `<a href="#kit-${m.n}-${k}"><span class="b">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('arrow')}</a>`).join('')}</div></div></div>`}`;
+  const right = el.querySelector('.kitpromo'); if (right) { const w = document.createElement('div'); w.className = 'ovr'; right.before(w); w.append(right);
+    const nv = m.vocab.length, ng = (m.grammar || []).length;
+    w.insertAdjacentHTML('beforeend', `<div class="card kitpromo studyt"><span class="tag">Study tools</span><h2 style="font-size:28px;margin:10px 0 6px">Grammar & Vocabulary</h2><p class="mute">All the grammar and words of this module in one place.</p>
+      <div class="kpl">${ng ? `<a href="#grammar-${m.n}"><span class="b">${ic('pen')}</span><span><b>Grammar Lab</b><small>${ng} grammar topic${ng > 1 ? 's' : ''} · rules, examples, exercises</small></span>${ic('arrow')}</a>` : ''}<a href="#vocabulary-${m.n}"><span class="b">${ic('book')}</span><span><b>Vocabulary</b><small>${nv} words · flashcards with sound and Kazakh</small></span>${ic('arrow')}</a></div></div>`); }
 }
 
 /* ---------- vocabulary ---------- */

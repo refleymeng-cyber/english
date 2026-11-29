@@ -10,7 +10,7 @@ const LV = {
   C: { name: 'Challenge', stars: 3, col: '#C8102E', soft: '#fbe5e8' }
 };
 const KINDS = [
-  { k: 'ws', t: 'Levelled worksheets', d: 'Three levels — Foundation, Core and Challenge — with an answer key. Print or download as PDF.', i: 'pen' },
+  { k: 'ws', t: 'Differentiated tasks', d: 'Three levels — Foundation, Core and Challenge — with an answer key. Print or download as PDF.', i: 'pen' },
   { k: 'info', t: 'Infographic poster', d: 'A one-page A4 colour poster: key words, grammar, writing plan and a QR code to practise online.', i: 'chart' },
   { k: 'video', t: 'Video lesson', d: 'An animated, narrated mini-lesson for the projector — vocabulary, grammar and a quiz. Download it as a video.', i: 'play' }
 ];
@@ -121,7 +121,7 @@ function keyHTML(sh) {
 function headHTML(m, sh, key) {
   const lv = LV[sh.level], total = sh.tasks.reduce((s, t) => s + pts(t), 0), img = X.modImg(m.n) || 'assets/hero-background.webp';
   return `<header class="wh"><div class="hb" style="--c:${lv.col}"><div class="hbimg" style="background-image:url('${img}')"></div>
-   <div class="hbt"><span class="hm">English in Action · ${m.n === 0 ? 'Starter' : 'Module ' + m.n}${sh.ai ? ' · ✦ AI version' : ''}</span><h1>${key ? 'Answer key' : 'Worksheet'}</h1><p>${e(m.en)}</p></div>
+   <div class="hbt"><span class="hm">English in Action · ${m.n === 0 ? 'Starter' : 'Module ' + m.n}${sh.ai ? ' · ✦ AI version' : ''}</span><h1>${key ? 'Answer key' : 'Differentiated Tasks'}</h1><p>${e(m.en)}</p></div>
    <div class="lvb" style="--c:${lv.col};--s:${lv.soft}"><b>${sh.level}</b><span>Level ${sh.level} · ${lv.name}<i>${'★'.repeat(lv.stars)}${'☆'.repeat(3 - lv.stars)}</i></span></div><div class="flagbar"><i></i><i></i><i></i></div></div>
   ${key ? '' : `<div class="nm"><span>Name <i></i></span><span>Class <i class="s"></i></span><span>Date <i class="s"></i></span><span class="sc">Score <i class="s"></i> / ${total}</span></div>`}</header>`;
 }
@@ -196,8 +196,8 @@ export function viewKit(v, helpers, n, kind) {
   X = helpers; const { ic } = X;
   const m = MODULES.find(x => x.n === n) || MODULES[1]; kind = KINDS.some(k => k.k === kind) ? kind : null;
   const mimg = x => X.modImg(x.n) || 'assets/hero-background.webp', MN = m.n === 0 ? 'Starter' : 'Module ' + m.n;
-  v.innerHTML = `<section class="khero"><div class="wrap khw"><div class="kht"><span class="tag" style="color:#f3dd8e">For teachers</span><h1>Lesson Kit</h1><p>Print-ready worksheets in three levels, a colour A4 poster and an animated video lesson — for every module, in one click.</p>
-     <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn red" href="#kit-${m.n}-video">${ic('play')}Watch the video lesson</a><a class="btn line" href="#kit-${m.n}-ws">${ic('pen')}Worksheets</a></div></div>
+  v.innerHTML = `<section class="khero"><div class="wrap khw"><div class="kht"><span class="tag" style="color:#f3dd8e">For teachers</span><h1>Lesson Kit</h1><p>Print-ready differentiated tasks in three levels, a colour A4 poster and an animated video lesson — for every module, in one click.</p>
+     <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn red" href="#kit-${m.n}-video">${ic('play')}Watch the video lesson</a><a class="btn line" href="#kit-${m.n}-ws">${ic('pen')}Differentiated tasks</a></div></div>
     <div class="kstage" id="kst"><div class="kfloat k1" id="kfA"></div><div class="kfloat k2" id="kfB"></div><div class="kfloat k3" id="kfP"></div>
      <div class="kfloat kvid"><div class="kvimg" style="background-image:url('${mimg(m)}')"></div><span class="kvt">${MN}<b>${e(m.en)}</b></span><span class="kvp">${ic('play')}</span><span class="kvbar"><i></i></span></div>
      <span class="kspark s1"></span><span class="kspark s2"></span><span class="kspark s3"></span></div></div></section>
