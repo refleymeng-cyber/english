@@ -26,9 +26,15 @@ export function viewReactor(v, helpers) {
   </div></section>
   <div class="wrap">
     <div class="rmis hidden" id="rmis"></div>
+    <div class="rhow"><div><b>1</b><span><strong>Click an element</strong> in the table — a prefix (red), a root (blue), a suffix (gold) or a science form (green).<em>Кестеден элементті басыңыз.</em></span></div>
+      <div><b>2</b><span><strong>Add 2–4 elements.</strong> The order does not matter. Glowing gold cells show what can bond with your choice.<em>2–4 элемент қосыңыз. Алтынмен жанғандар — сәйкес келетіндер.</em></span></div>
+      <div><b>3</b><span><strong>Press ⚗ React!</strong> If the elements make a real word, a new compound appears in your notebook.<em>React! басыңыз — сөз пайда болады.</em></span></div>
+      <div class="rex"><small>Example</small><span class="c-p">re</span>+<span class="c-r">use</span>+<span class="c-s">able</span>=<b>reusable</b></div></div>
     <div class="rhead"><h2>The Periodic Table of English</h2><label class="chk"><input type="checkbox" id="rglow" checked> Show possible bonds</label></div>
     <div class="ptwrap"><div class="ptable" id="pt"></div></div>
     <div class="rnote"><div class="rnh"><h2>Lab notebook</h2><span class="mute" id="rnc"></span></div><div class="rnotes" id="rnotes"></div></div>
+    <div class="rbook"><div class="rnh"><div><h2>Recipe book</h2><p class="mute" style="margin:4px 0 0">All ${WORDS.length} words you can make. Read the clue, then press <b>Try</b> to put the elements into the reactor.<br><span style="color:#B5893A">Барлық ${WORDS.length} сөз. Анықтаманы оқып, <b>Try</b> басыңыз — элементтер реакторға өзі түседі.</span></p></div>
+      <div class="row" style="gap:8px"><input class="inp" id="rbq" placeholder="Search…" style="max-width:180px"><label class="chk"><input type="checkbox" id="rball"> Show all recipes</label></div></div><div class="rbg" id="rbg"></div></div>
   </div>`;
   const $ = X.$, pt = $('#pt');
   // table
@@ -55,7 +61,7 @@ export function viewReactor(v, helpers) {
     const ok = new Set(); if (on) WORDS.forEach(w => { const rest = w.parts.slice(); if (ids.every(id => { const j = rest.indexOf(id); if (j < 0) return false; rest.splice(j, 1); return true; })) rest.forEach(id => ok.add(id)); });
     X.$$('.pe').forEach(b => { b.classList.toggle('bond', ok.has(b.dataset.id)); b.classList.toggle('dim', !!on && !ok.has(b.dataset.id) && !ids.includes(b.dataset.id)); b.classList.toggle('in', ids.includes(b.dataset.id)); });
   };
-  const notebook = () => {
+  let notebook = () => {
     $('#rsF').textContent = st.found.length; $('#rsM').textContent = Math.min(st.mission, MISSIONS.length);
     $('#rnc').textContent = `${st.found.length} / ${WORDS.length} compounds`;
     $('#rnotes').innerHTML = st.found.length ? st.found.map(w => { const x = WORDS.find(y => y.w === w); return x ? `<button class="rnw" data-w="${x.w}">${x.parts.map(p => `<i style="background:${CATS[EL[p].cat].col}"></i>`).join('')}<b>${esc(x.w)}</b><span>${esc(x.kz)}</span></button>` : ''; }).join('') : '<p class="mute">Your discoveries will appear here. Try <b>bio + logy</b> or <b>un + believe + able</b>!</p>';
@@ -95,5 +101,14 @@ export function viewReactor(v, helpers) {
     drawSlots(); glow(); busy = false; $('#rgo').disabled = sel.length < 2;
   };
   X.$$('.rmode [data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; X.$$('.rmode [data-m]').forEach(y => y.classList.toggle('on', y === b)); mission(); if (mode === 'mission') $('#rmis').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  const book = () => {
+    const q = $('#rbq').value.trim().toLowerCase(), all = $('#rball').checked;
+    const groups = {}; WORDS.forEach(w => { if (q && !(w.w.includes(q) || w.kz.toLowerCase().includes(q) || w.d.toLowerCase().includes(q))) return; const root = w.parts.find(p => EL[p].cat === 'r' || EL[p].cat === 'x') || w.parts[0]; (groups[root] = groups[root] || []).push(w); });
+    $('#rbg').innerHTML = Object.entries(groups).map(([root, ws]) => `<div class="rbgrp"><h4 style="--c:${CATS[EL[root].cat].col}">${esc(EL[root].sym)} · ${esc(root)}</h4>${ws.map(w => { const f = st.found.includes(w.w), show = f || all; return `<div class="rbw ${f ? 'found' : ''}"><div class="rbf">${show ? w.parts.map(p => `<span style="--c:${CATS[EL[p].cat].col}">${esc(p)}</span>`).join('<em>+</em>') + `<em>=</em><b>${esc(w.w)}</b>` : w.parts.map(p => `<i style="background:${CATS[EL[p].cat].col}"></i>`).join('') + `<b class="q">${w.parts.length} elements · ${esc(w.w[0].toUpperCase())}…</b>`}</div><p>${esc(w.d)} <span>· ${esc(w.kz)}</span></p><div class="rbb">${show ? '' : `<button class="rbs" data-s="${w.w}">👁 Recipe</button>`}<button class="rbt" data-t="${w.w}">⚗ Try</button></div></div>`; }).join('')}</div>`).join('') || '<p class="mute">Nothing found.</p>';
+    X.$$('.rbs').forEach(b => b.onclick = () => { const w = WORDS.find(y => y.w === b.dataset.s); b.closest('.rbw').querySelector('.rbf').innerHTML = w.parts.map(p => `<span style="--c:${CATS[EL[p].cat].col}">${esc(p)}</span>`).join('<em>+</em>') + `<em>=</em><b>${esc(w.w)}</b>`; b.remove(); });
+    X.$$('.rbt').forEach(b => b.onclick = () => { if (busy) return; const w = WORDS.find(y => y.w === b.dataset.t); sel = []; R && R.clear(); w.parts.forEach(p => { sel.push(EL[p]); R && R.add(EL[p]); }); $('#rres').classList.add('hidden'); drawSlots(); glow(); document.querySelector('.rlab').scrollIntoView({ behavior: 'smooth', block: 'center' }); X.toast('Now press ⚗ React!'); });
+  };
+  $('#rbq').oninput = book; $('#rball').onchange = book;
+  const nb0 = notebook; notebook = () => { nb0(); book(); };
   drawSlots(); notebook(); mission();
 }
